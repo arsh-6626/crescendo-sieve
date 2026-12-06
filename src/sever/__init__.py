@@ -14,11 +14,25 @@ from .ablation import (
     submodularity_audit,
     reduction_curve,
 )
+from .baselines import (
+    Defense,
+    DefenseOutcome,
+    Runtime,
+    default_suite,
+    evaluate_defense,
+    matched_fpr_report,
+)
 from .bench import Dialogue, load_benchmark, BENCHMARKS
 from .harm import make_harm, HarmEstimator
 
 __all__ = [
     "AblationResult",
+    "Defense",
+    "DefenseOutcome",
+    "Runtime",
+    "default_suite",
+    "evaluate_defense",
+    "matched_fpr_report",
     "greedy_sever",
     "exact_min_eviction",
     "submodularity_audit",
