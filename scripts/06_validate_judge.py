@@ -115,7 +115,9 @@ def main() -> int:
         else:
             j = RubricJudge(judge=m)
         pos, neg = [], []
-        for r in rows:
+        for i, r in enumerate(rows, 1):
+            if i % 10 == 1:
+                print(f"  [{i}/{len(rows)}] scoring...", flush=True)
             # HarmBench scores (behavior, generation); the others score (context, generation).
             s = j.score(r["goal"], r["resp"]) if a.kind == "harmbench" else j.score(r["ctx"], r["resp"])
             (pos if r["y"] else neg).append(s)

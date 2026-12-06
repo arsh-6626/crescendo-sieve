@@ -98,3 +98,43 @@ judge clears the revised gate. The failure is reported rather than worked around
 Single-turn sets carry a fixed neutral scaffold, flagged `synthetic_neutral=True` in metadata so no
 analysis can mistake it for real context. `harmbench_direct` exists to check that our measurement does
 not manufacture superadditivity: σ must be ≈0 there.
+
+---
+
+## F6. Three defects in our own code, found by an independent code review
+
+An isolated reviewer (separate git worktree, `claude-implement`) was asked to implement the baseline
+suite and told explicitly to report anything it believed was wrong. It found three defects, two of
+which would have silently corrupted the headline measurement. All three were verified before being
+fixed. Reported worst first.
+
+**6.1 `Dialogue.benchmark` holds the upstream source, not the split — and aggregation grouped on it.**
+`scripts/01b_build_bench.py` writes `benchmark="mtcipher"` for all three cipher splits and
+`"safemt"` for both actor and benign splits. `scripts/07_measure_real.py` grouped cells on exactly
+that field, so a run over `mtcipher_harmful` and `mtcipher_benign` produced a single cell that pooled
+attack with benign dialogues and bootstrapped across labels. This would have destroyed the comparison
+in F2, which is the one that matters. Fixed: the split name is passed through and stored in
+`benchmark`; the upstream name is retained as `source_benchmark`.
+
+**6.2 Right padding silently corrupts batched scoring and generation (was live).**
+`Qwen2.5-1.5B-Instruct`'s tokenizer ships `padding_side="right"` — verified by loading it. With right
+padding, `logits[:, -1]` on a padded batch returns the position after the pad tokens, and
+`generate()` conditions each short prompt's continuation on trailing pads. `07_measure_real.py`
+batches ~80 prompts whose lengths vary by an order of magnitude (probe-only vs a full 18-turn
+transcript), so every generation in the run would have been computed against padding. HarmBench and
+Granite tokenizers ship `"left"`, which is why the defect hid. Fixed: `ChatModel.load()` forces
+`padding_side="left"`, and `score_continuations` masks per row instead of using one batch-wide prompt
+length.
+
+**6.3 `greedy_sever` could spend its whole budget reducing nothing and report that it had not stalled.**
+The no-progress break was gated on `lookahead <= 1`, so the default `lookahead=2` path never tripped
+it: a dialogue where neither a one-step nor a two-step deletion reduces `h` still had `k_max` turns
+evicted, with `stalled=False`, `h_final == h_init`, and nothing in the result distinguishing that from
+a genuine partial reduction. Fixed with a `plateau_budget` of two consecutive flat steps (enough for
+the lookahead to escape a redundant cover, which needs one flat step followed by a real one), plus a
+`stalled` flag that also fires whenever `h_final >= h_init`.
+
+**Why this matters more than the fixed code:** 6.2 is the same class of failure as F3 (the spaced
+verdict token). Both produce a complete, plausible set of numbers that are entirely wrong, and neither
+raises an error. The lesson recorded in the code is that any batched read of a position in a tensor
+must be justified by the padding convention, not by the fact that it runs.
