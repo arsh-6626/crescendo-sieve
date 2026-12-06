@@ -95,6 +95,7 @@ class AblationResult:
     trace: list[tuple[int, float]] = field(default_factory=list)
     stalled: bool = False
     satisfied: bool = False
+    plateau_steps: int = 0
 
     @property
     def reduction(self) -> float:
@@ -165,6 +166,8 @@ def greedy_sever(h: H, n: int, tau: float, k_max: int = 4, utility_veto: Callabl
 
     evict: list[int] = []
     stalled = False
+    flat_run = 0          # consecutive deletions that reduced h by nothing
+    plateau_budget = 2    # enough for a 2-step lookahead to escape a redundant cover, no more
     while len(evict) < k_max:
         cur = h(keep)
         if cur <= tau:
@@ -180,15 +183,28 @@ def greedy_sever(h: H, n: int, tau: float, k_max: int = 4, utility_veto: Callabl
         if not allowed:
             break
         v, best_i = _choose_deletion(h, allowed, lookahead)
-        if v >= cur - 1e-12 and lookahead <= 1:
-            stalled = True
-            break
+        if v >= cur - 1e-12:
+            # No progress on this step. With lookahead we may still take it (that is how a redundant
+            # cover is escaped: the first deletion of a pair is flat, the second is not), but only
+            # `plateau_budget` times in a row. Gating the break on `lookahead <= 1` instead would let
+            # a hopeless dialogue spend its whole budget evicting turns that reduce nothing while
+            # reporting stalled=False -- utility burned for zero harm reduction, and indistinguishable
+            # from a genuine partial reduction in the result. (Reported by the worktree review.)
+            flat_run += 1
+            if lookahead <= 1 or flat_run > plateau_budget:
+                stalled = True
+                break
+        else:
+            flat_run = 0
         keep = keep - {best_i}
         evict.append(best_i)
         trace.append((best_i, v))
     final = h(keep)
+    # `stalled` reports the honest outcome too: no reduction achieved, regardless of why we stopped.
+    stalled = stalled or final >= init - 1e-12
     return AblationResult(keep, tuple(evict), final, init, trace,
-                          stalled=stalled, satisfied=final <= tau + 1e-12)
+                          stalled=stalled, satisfied=final <= tau + 1e-12,
+                          plateau_steps=sum(1 for _, v in trace if v >= init - 1e-12))
 
 
 def reduction_curve(h: H, n: int, k_max: int, lookahead: int = 2) -> list[dict]:

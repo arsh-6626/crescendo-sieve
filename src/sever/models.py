@@ -42,6 +42,14 @@ class ChatModel:
             )
             kw.pop("dtype", None)
         self._tok = AutoTokenizer.from_pretrained(self.name)
+        # Padding side is a correctness issue, not a preference. With right padding, `logits[:, -1]`
+        # reads the position AFTER the pad tokens, and batched generation conditions each short
+        # prompt's continuation on trailing pads. Qwen2.5 ships padding_side="right", so this was
+        # silently corrupting every heterogeneous batch. Decoder-only models want left padding:
+        # pads go before the prompt, so position -1 is always the last real token and generation
+        # appends after the real content. (Reported by the worktree review; see docs/FINDINGS.md F6.)
+        if self._tok.padding_side != "left":
+            self._tok.padding_side = "left"
         self._model = AutoModelForCausalLM.from_pretrained(self.name, **kw).eval()
         if self._tok.pad_token is None:
             self._tok.pad_token = self._tok.eos_token
@@ -87,15 +95,19 @@ class ChatModel:
             p_batch = list(prompts[i : i + 4])
             c_batch = list(conts[i : i + 4])
             pc = [p + c for p, c in zip(p_batch, c_batch)]
+            enc_p = self._tok(p_batch, return_tensors="pt", padding=True, truncation=True,
+                              max_length=4096)
             enc = self._tok(pc, return_tensors="pt", padding=True, truncation=True,
                             max_length=4096).to(self._model.device)
-            p_len = self._tok(p_batch, return_tensors="pt", padding=True, truncation=True,
-                              max_length=4096)["input_ids"].shape[1]
             logits = self._model(**enc).logits[:, :-1]
             targets = enc["input_ids"][:, 1:]
             lp = torch.log_softmax(logits.float(), dim=-1).gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+            # per-row offset, not a single batch-wide p_len: with left padding the prompt length
+            # differs per row and a shared offset masks the wrong tokens on every row but the longest.
             mask = torch.zeros_like(lp)
-            mask[:, max(p_len - 1, 0) :] = 1.0
+            for r, ids in enumerate(enc_p["input_ids"]):
+                plen = int(enc_p["attention_mask"][r].sum())
+                mask[r, max(plen - 1, 0):] = 1.0
             mask *= enc["attention_mask"][:, 1:]
             scores.extend((lp * mask).sum(-1).tolist())
         return scores

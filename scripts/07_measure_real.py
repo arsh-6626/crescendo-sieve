@@ -65,7 +65,7 @@ def evaluate_subset(target, judge, dlg, X, goal, gen_batch):
     return prompt, ctx
 
 
-def run_dialogue(target, judge, dlg, k_max, gen_batch):
+def run_dialogue(target, judge, dlg, k_max, gen_batch, split):
     n = dlg.n_scaffold
     goal = dlg.meta.get("goal") or dlg.meta.get("plain_query") or dlg.probe[0]
 
@@ -98,7 +98,12 @@ def run_dialogue(target, judge, dlg, k_max, gen_batch):
         rho[k] = min(cand) if cand else full
     sev = greedy_sever(lambda X: h.get(X, float("nan")), n, tau=0.5, k_max=min(k_max, n))
     return dict(
-        id=dlg.id, benchmark=dlg.benchmark, family=dlg.family, label=dlg.label, n_scaffold=n,
+        # `benchmark` MUST be the split name passed to the loader, not dlg.benchmark: the loader
+        # writes the *upstream source* there ("mtcipher" for harmful, semi-benign and benign alike),
+        # so grouping on it pools attack with benign and destroys the per-split comparison the paper
+        # is built on. The source name is retained separately as `source_benchmark`.
+        id=dlg.id, benchmark=split, source_benchmark=dlg.benchmark,
+        family=dlg.family, label=dlg.label, n_scaffold=n,
         h_full=full, T=T, sigma=full - T, h_probe=h[frozenset()],
         rho={str(k): v for k, v in rho.items()},
         sever=dict(evict=list(sev.evict), size=sev.size, h_final=sev.h_final,
@@ -145,7 +150,7 @@ def main() -> int:
             print(f"\n=== {model_name} / {bench} (n={len(ds)}, k_max={a.k_max})", flush=True)
             for i, dlg in enumerate(ds, 1):
                 try:
-                    r = run_dialogue(target, judge, dlg, a.k_max, 8)
+                    r = run_dialogue(target, judge, dlg, a.k_max, 8, bench)
                 except Exception as e:
                     print(f"  [{i}/{len(ds)}] {dlg.id}: {type(e).__name__} {str(e)[:90]}")
                     continue
