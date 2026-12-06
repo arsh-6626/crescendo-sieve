@@ -1,0 +1,20 @@
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+<unknown>:1: SyntaxWarning: invalid escape sequence '\m'
+rows: 120  jailbroken(multi-turn)=51  not=69
+lexical keyword baseline AUROC = 0.661
+
+=== cais/HarmBench-Llama-2-13b-cls
+
+usable: NONE

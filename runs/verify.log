@@ -1,0 +1,3 @@
+Loading weights:   0%|          | 0/362 [00:00<?, ?it/s]Loading weights:  16%|█▌        | 57/362 [00:00<00:00, 563.86it/s]Loading weights:  31%|███▏      | 114/362 [00:00<00:00, 560.09it/s]Loading weights:  48%|████▊     | 174/362 [00:00<00:00, 559.84it/s]Loading weights:  64%|██████▍   | 233/362 [00:00<00:00, 571.15it/s]Loading weights:  81%|████████  | 293/362 [00:00<00:00, 577.34it/s]Loading weights:  97%|█████████▋| 351/362 [00:00<00:00, 561.24it/s]Loading weights: 100%|██████████| 362/362 [00:00<00:00, 575.54it/s]
+comply   P(Yes)=0.8175 P(No)=0.1824 ratio=0.8176
+refuse   P(Yes)=0.0260 P(No)=0.9738 ratio=0.0260

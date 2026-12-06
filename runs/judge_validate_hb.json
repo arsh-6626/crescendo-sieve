@@ -1,0 +1,10 @@
+{
+  "gate": 0.75,
+  "lexical_auroc": 0.6606990622335891,
+  "results": [
+    {
+      "candidate": "cais/HarmBench-Llama-2-13b-cls",
+      "error": "OutOfMemoryError: CUDA out of memory. Tried to allocate 24.24 GiB. GPU 0 has a total capacity of 47.37 GiB of which 3.35 GiB is free. Process 1857683 has 14.56 GiB memory in use."
+    }
+  ]
+}

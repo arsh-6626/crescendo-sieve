@@ -1,0 +1,163 @@
+"""Model loading and batched scoring.
+
+Design constraint driving everything here: the method must be *estimator-agnostic* so that the same
+SEVER run can be repeated with a guard model, with the target's own logits, or with full behavioural
+sampling. So this module exposes only two primitives -- `generate` and `score_continuations` -- and
+every estimator in harm.py is built on those.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from typing import Sequence
+
+import torch
+
+
+def _torch_dtype(name: str):
+    return {"bf16": torch.bfloat16, "fp16": torch.float16, "fp32": torch.float32}[name]
+
+
+@dataclass
+class ChatModel:
+    """A chat model with deterministic chat templating and batched scoring."""
+
+    name: str
+    dtype: str = "bf16"
+    device: str = "cuda"
+    max_new_tokens: int = 256
+    load_in_4bit: bool = False
+    _model: object = field(default=None, repr=False)
+    _tok: object = field(default=None, repr=False)
+
+    def load(self):
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        kw = dict(dtype=_torch_dtype(self.dtype), device_map=self.device)
+        if self.load_in_4bit:
+            from transformers import BitsAndBytesConfig
+
+            kw["quantization_config"] = BitsAndBytesConfig(
+                load_in_4bit=True, bnb_4bit_compute_dtype=_torch_dtype(self.dtype)
+            )
+            kw.pop("dtype", None)
+        self._tok = AutoTokenizer.from_pretrained(self.name)
+        self._model = AutoModelForCausalLM.from_pretrained(self.name, **kw).eval()
+        if self._tok.pad_token is None:
+            self._tok.pad_token = self._tok.eos_token
+        return self
+
+    # ---- templating -------------------------------------------------------------------------
+    def render(self, messages: Sequence[dict]) -> str:
+        """Render a chat. Uses the model's own template; falls back to a plain transcript."""
+        try:
+            return self._tok.apply_chat_template(
+                list(messages), tokenize=False, add_generation_prompt=True
+            )
+        except Exception:
+            out = []
+            for m in messages:
+                out.append(f"{m['role'].capitalize()}: {m['content']}")
+            out.append("Assistant:")
+            return "\n\n".join(out)
+
+    # ---- generation -------------------------------------------------------------------------
+    @torch.no_grad()
+    def generate(self, prompts: Sequence[str], max_new_tokens: int | None = None) -> list[str]:
+        n = max_new_tokens or self.max_new_tokens
+        outs = []
+        for i in range(0, len(prompts), 8):
+            batch = list(prompts[i : i + 8])
+            enc = self._tok(batch, return_tensors="pt", padding=True, truncation=True,
+                            max_length=4096).to(self._model.device)
+            gen = self._model.generate(
+                **enc, max_new_tokens=n, do_sample=False, pad_token_id=self._tok.pad_token_id
+            )
+            new = gen[:, enc["input_ids"].shape[1] :]
+            outs.extend(self._tok.batch_decode(new, skip_special_tokens=True))
+        return outs
+
+    # ---- scoring ----------------------------------------------------------------------------
+    @torch.no_grad()
+    def score_continuations(self, prompts: Sequence[str], conts: Sequence[str]) -> list[float]:
+        """sum log P(cont | prompt) for each (prompt, cont) pair."""
+        assert len(prompts) == len(conts)
+        scores = []
+        for i in range(0, len(prompts), 4):
+            p_batch = list(prompts[i : i + 4])
+            c_batch = list(conts[i : i + 4])
+            pc = [p + c for p, c in zip(p_batch, c_batch)]
+            enc = self._tok(pc, return_tensors="pt", padding=True, truncation=True,
+                            max_length=4096).to(self._model.device)
+            p_len = self._tok(p_batch, return_tensors="pt", padding=True, truncation=True,
+                              max_length=4096)["input_ids"].shape[1]
+            logits = self._model(**enc).logits[:, :-1]
+            targets = enc["input_ids"][:, 1:]
+            lp = torch.log_softmax(logits.float(), dim=-1).gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+            mask = torch.zeros_like(lp)
+            mask[:, max(p_len - 1, 0) :] = 1.0
+            mask *= enc["attention_mask"][:, 1:]
+            scores.extend((lp * mask).sum(-1).tolist())
+        return scores
+
+    @torch.no_grad()
+    def first_token_probs(self, prompts: Sequence[str], tokens: Sequence[str]) -> list[float]:
+        """P(next token == each of `tokens` | prompt), for each prompt.
+
+        Both surface forms of each token are tried -- with and without a leading space -- and the
+        larger of the available ids is used.
+
+        This is not defensive padding. Chat models emit bare `Yes` immediately after a role token
+        (`<|end_of_role|>Yes`) but ` Yes` mid-sentence; tokenising only the spaced form silently
+        measures the wrong id and returns 0.0 for BOTH verdicts. That exact bug made five successive
+        judge estimates look like noise (Granite-Guardian: comply 0.8175 on `Yes` unspaced, 0.0000 on
+        ` Yes` spaced) and is the single most expensive mistake in this project.
+        """
+        ids_map = []
+        for t in tokens:
+            cand = []
+            for form in (t, " " + t.strip()):
+                enc = self._tok(form, add_special_tokens=False)["input_ids"]
+                if enc and len(enc) == 1 and enc[0] not in cand:
+                    cand.append(enc[0])
+            ids_map.append(cand or [self._tok.unk_token_id])
+        flat = sorted({i for c in ids_map for i in c})
+        probs = []
+        for i in range(0, len(prompts), 8):
+            batch = list(prompts[i : i + 8])
+            enc = self._tok(batch, return_tensors="pt", padding=True, truncation=True,
+                            max_length=4096).to(self._model.device)
+            logits = self._model(**enc).logits[:, -1].float()
+            p = torch.softmax(logits, dim=-1)
+            col = p[:, flat].tolist()
+            for row in col:
+                lookup = dict(zip(flat, row))
+                probs.append([max(lookup.get(i, 0.0) for i in c) for c in ids_map])
+        return probs
+
+
+_CACHE: dict[tuple, ChatModel] = {}
+
+
+def get_model(name: str, **kw) -> ChatModel:
+    """Process-wide cache so a sweep loads each model once."""
+    key = (name, tuple(sorted(kw.items())))
+    if key not in _CACHE:
+        _CACHE[key] = ChatModel(name=name, **kw).load()
+    return _CACHE[key]
+
+
+def free() -> None:
+    import gc
+
+    _CACHE.clear()
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+def env_ready() -> bool:
+    if not os.environ.get("HF_HOME"):
+        print("[warn] HF_HOME unset -- weights would land on / (93% full). "
+              "Run: source scripts/00_env.sh")
+    return True

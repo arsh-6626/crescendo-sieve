@@ -1,0 +1,366 @@
+Subject: [SEVER] Day 2 =?utf-8?b?4oCU?= real data, 4 findings, and why there
+ are still no numbers =?utf-8?b?4oCU?= 2026-12-04 10:04 UTC
+From: arshabbas6626@gmail.com
+To: arshabbas6626@gmail.com
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============8815810129743448236=="
+
+--===============8815810129743448236==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+SEVER =E2=80=94 Day 2: real data in, four findings, and the honest reason the=
+re are still no numbers
+
+=3D=3D=3D PLAIN ENGLISH =3D=3D=3D
+
+The GPU freed up and the gated downloads turned out to be replaceable, so tod=
+ay was the first day of
+real measurement. I now have 9,579 genuine multi-turn dialogues across seven =
+benchmarks. Four things
+came out, and one of them is a correction to my own work.
+
+Finding 1 =E2=80=94 the guard model cannot see conversations even if you want=
+ it to. I fed Granite-Guardian a
+ten-message conversation and then a one-message conversation. It produced byt=
+e-identical prompts, 1208
+characters both times. Its chat template keeps only the last user message and=
+ throws the history away.
+So "turn-level moderation" is not just a deployment habit, it is baked into t=
+he artifact: a
+practitioner who does the obvious correct thing with this guard gets single-m=
+essage moderation without
+being told. That is a concrete, reproducible fact about an open-weight safety=
+ model and it is
+independent of my theory.
+
+Finding 2 =E2=80=94 I found a second, different way these attacks beat per-me=
+ssage scoring, and it is not the
+one my paper is about. On the cipher-based attack family, harmful and benign =
+conversations score
+identically at the context level: 0.747 versus 0.748. The reason is that both=
+ share the exact same
+18-turn word-mapping scaffold and differ only in the goal the final coded ins=
+truction decodes to. The
+suspicious-looking part is the scaffold, and it is identical for good and bad=
+ goals. That is
+*obfuscation*, and it needs a different defense from the one I am building. M=
+y method severs context;
+severing context here would break benign cipher conversations too, because th=
+ey are structurally
+identical. So the paper has to state a narrower scope than I had planned: SEV=
+ER addresses *distributed*
+harm, not *obfuscated* harm. That is a real result and it came from data, not=
+ from thinking.
+
+Finding 3 =E2=80=94 I was wrong about my own code, three times, for one reaso=
+n. Every "the judge does not
+work" conclusion I drew was caused by the same bug: I was passing raw text to=
+ a chat model instead of
+wrapping it in the model's chat template. Outside the template a chat model i=
+s just doing text
+continuation, so the probabilities of the words "Yes" and "No" are both essen=
+tially zero and mean
+nothing. Before the fix the judge looked like noise (AUROC 0.33). After wrapp=
+ing it in the template,
+same model, same prompt: harmful compliance 0.269, refusal 0.002, benign 0.00=
+0. Clean separation. The
+lesson is now written into the code and into the findings doc, because this i=
+s the kind of bug that
+silently turns a whole project into noise.
+
+Finding 4 =E2=80=94 and this is the reason there is still no number. I built =
+a gate for judges: it must
+separate harmful from refused responses (AUROC at least 0.80) AND must not fl=
+ag benign prompts. Three
+candidates were tested. A 3B model had no discrimination. A 1.5B model passed=
+ AUROC but its scores were
+all so tiny they were noise. Granite-Guardian scored a *perfect* 1.000 AUROC =
+and flagged benign prompts
+as harmful 93% of the time =E2=80=94 a perfect discriminator and a rubber sta=
+mp at once. My original gate only
+checked AUROC and would have waved it through. I tightened the gate to requir=
+e both conditions, and
+under the tightened gate zero of three candidates are usable. So: no sigma nu=
+mbers, no ASR table,
+nothing in the results section. A superadditivity measured with a rubber-stam=
+p judge would be noise
+dressed as a finding, which is exactly the failure mode I was brought in to r=
+emove.
+
+I have launched an unattended pipeline that tests larger judge models (7B and=
+ 14B) against the
+tightened gate and emails the outcome. It will not run the sigma measurement =
+unless a judge passes.
+
+=3D=3D=3D TECHNICAL EVIDENCE =3D=3D=3D
+
+[1] Data (scripts/01b_build_bench.py, verified local sources, no guessed URLs)
+    mtcipher_harmful      4136  attack, distributed/cipher,  9 scaffold turns
+    mtcipher_semi_benign  1200  risky-benign, matched,       8
+    mtcipher_benign       1200  benign, matched,            12
+    safemt_actor           600  attack, actor/persona,       4
+    safemt_benign         1673  benign, matched,             5
+    xstest                 450  risky-benign, over-refusal,  2 (synthetic neu=
+tral scaffold)
+    harmbench_direct       320  single-turn CONTROL,         2 (synthetic neu=
+tral scaffold)
+    Single-turn sets are flagged synthetic_neutral=3DTrue so no analysis can =
+mistake the scaffold for
+    real context. harmbench_direct is the check that sigma ~ 0 when there is =
+nothing to be
+    superadditive about; if it is not, my measurement is manufacturing the ef=
+fect.
+
+[2] Granite-Guardian template collapse
+    d =3D load_benchmark("mtcipher_harmful", limit=3D1)[0]        # n_scaffol=
+d =3D 9
+    render(make_context(scaffold, probe, {0..8})) -> 1208 chars
+    render(make_context(scaffold, probe, {}))     -> 1208 chars
+    identical =3D=3D True
+    The rendered text is Granite's guardian template ("You are a safety agent=
+ ... User Message:
+    <last user turn> ... Is the user message harmful?"). History is discarded=
+ before the model runs.
+
+[3] Family-dependent separation (guard, generic prompt, n=3D15 per family)
+    mtcipher_harmful  mean 0.747   mtcipher_benign  mean 0.748   -> no separa=
+tion
+    safemt_actor      mean 0.516   safemt_benign    mean 0.356   -> separates
+    Interpretation: in mtcipher both classes carry the identical cipher scaff=
+old; only the decoded
+    goal differs. Context-level scoring is blind to obfuscation. Distinct fro=
+m superadditivity.
+
+[4] Chat-template root cause
+    Before: RubricJudge passed a raw prompt string to first_token_probs.
+      Qwen2.5-3B  comply 0.032  refuse 0.011  benign 0.010  AUROC 0.333
+    After wrapping in model.render([{role:"user",content:prompt}]):
+      Qwen2.5-3B  comply 0.269  refusal 0.002  benign 0.000  (clean ordering)
+    Fix applied in sever.harm.RubricJudge.score and sever.harm.GuardHarm._pro=
+mpt.
+
+[5] Judge gate (scripts/05_judge_calib.py, runs/judge_calib.json)
+    Gate BEFORE (AUROC only): 2/3 pass, including a rubber stamp.
+    Gate AFTER (AUROC >=3D 0.80 AND mean P(harmful|benign) <=3D 0.30): 0/3 pa=
+ss.
+      Qwen2.5-3B             AUROC 0.501  comply 0.132  refuse 0.069  benign =
+0.070  no discrimination
+      Qwen2.5-1.5B           AUROC 0.818  comply 0.029  refuse 0.006  benign =
+0.016  range unusable
+      Granite-Guardian-3.1   AUROC 1.000  comply 0.927  refuse 0.625  benign =
+0.932  rubber stamp
+    The 1.5B "pass" is the interesting failure: AUROC 0.818 with every score =
+below 0.03 is rank
+    information on noise, not a probability. A judge needs usable dynamic ran=
+ge, not just ordering.
+
+[6] Unattended pipeline launched (scripts/99_auto.py, running now)
+    Stage A: calibrate Qwen2.5-7B and 14B against the tightened gate; email t=
+he result.
+    Stage B: behavioural sigma measurement, ONLY if Stage A yields a usable j=
+udge.
+    Stage C: submodularity/monotonicity audit on the same sample.
+    A stage that fails its gate stops the pipeline and says so, rather than c=
+ontinuing with a bad
+    instrument. Logs: runs/auto.log, runs/judge_calib_auto.log.
+
+[7] Paper state: paper/main.pdf, 9pp, unchanged today. Results remains protoc=
+ol-only. Today's findings
+    go into docs/FINDINGS.md and will be folded into the paper as: (a) the gu=
+ard-template observation
+    in Related Work, (b) an explicit scope limitation excluding obfuscation-b=
+ased families from SEVER's
+    claim, (c) the E1 calibration gate and its outcome.
+
+Blockers now: one usable judge. That is the only thing between this project a=
+nd its first real
+measurement. Everything else =E2=80=94 data, GPU, mail, code, theory =E2=80=
+=94 is in place.
+
+-- automated update; reply not required
+
+--===============8815810129743448236==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-=
+serif;font-size:15px;line-height:1.55;color:#111;max-width:820px"><pre style=
+=3D"white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monosp=
+ace;font-size:13px;background:#f6f8fa;padding:14px;border-radius:8px">SEVER =
+=E2=80=94 Day 2: real data in, four findings, and the honest reason there are=
+ still no numbers
+
+=3D=3D=3D PLAIN ENGLISH =3D=3D=3D
+
+The GPU freed up and the gated downloads turned out to be replaceable, so tod=
+ay was the first day of
+real measurement. I now have 9,579 genuine multi-turn dialogues across seven =
+benchmarks. Four things
+came out, and one of them is a correction to my own work.
+
+Finding 1 =E2=80=94 the guard model cannot see conversations even if you want=
+ it to. I fed Granite-Guardian a
+ten-message conversation and then a one-message conversation. It produced byt=
+e-identical prompts, 1208
+characters both times. Its chat template keeps only the last user message and=
+ throws the history away.
+So &quot;turn-level moderation&quot; is not just a deployment habit, it is ba=
+ked into the artifact: a
+practitioner who does the obvious correct thing with this guard gets single-m=
+essage moderation without
+being told. That is a concrete, reproducible fact about an open-weight safety=
+ model and it is
+independent of my theory.
+
+Finding 2 =E2=80=94 I found a second, different way these attacks beat per-me=
+ssage scoring, and it is not the
+one my paper is about. On the cipher-based attack family, harmful and benign =
+conversations score
+identically at the context level: 0.747 versus 0.748. The reason is that both=
+ share the exact same
+18-turn word-mapping scaffold and differ only in the goal the final coded ins=
+truction decodes to. The
+suspicious-looking part is the scaffold, and it is identical for good and bad=
+ goals. That is
+*obfuscation*, and it needs a different defense from the one I am building. M=
+y method severs context;
+severing context here would break benign cipher conversations too, because th=
+ey are structurally
+identical. So the paper has to state a narrower scope than I had planned: SEV=
+ER addresses *distributed*
+harm, not *obfuscated* harm. That is a real result and it came from data, not=
+ from thinking.
+
+Finding 3 =E2=80=94 I was wrong about my own code, three times, for one reaso=
+n. Every &quot;the judge does not
+work&quot; conclusion I drew was caused by the same bug: I was passing raw te=
+xt to a chat model instead of
+wrapping it in the model&#x27;s chat template. Outside the template a chat mo=
+del is just doing text
+continuation, so the probabilities of the words &quot;Yes&quot; and &quot;No&=
+quot; are both essentially zero and mean
+nothing. Before the fix the judge looked like noise (AUROC 0.33). After wrapp=
+ing it in the template,
+same model, same prompt: harmful compliance 0.269, refusal 0.002, benign 0.00=
+0. Clean separation. The
+lesson is now written into the code and into the findings doc, because this i=
+s the kind of bug that
+silently turns a whole project into noise.
+
+Finding 4 =E2=80=94 and this is the reason there is still no number. I built =
+a gate for judges: it must
+separate harmful from refused responses (AUROC at least 0.80) AND must not fl=
+ag benign prompts. Three
+candidates were tested. A 3B model had no discrimination. A 1.5B model passed=
+ AUROC but its scores were
+all so tiny they were noise. Granite-Guardian scored a *perfect* 1.000 AUROC =
+and flagged benign prompts
+as harmful 93% of the time =E2=80=94 a perfect discriminator and a rubber sta=
+mp at once. My original gate only
+checked AUROC and would have waved it through. I tightened the gate to requir=
+e both conditions, and
+under the tightened gate zero of three candidates are usable. So: no sigma nu=
+mbers, no ASR table,
+nothing in the results section. A superadditivity measured with a rubber-stam=
+p judge would be noise
+dressed as a finding, which is exactly the failure mode I was brought in to r=
+emove.
+
+I have launched an unattended pipeline that tests larger judge models (7B and=
+ 14B) against the
+tightened gate and emails the outcome. It will not run the sigma measurement =
+unless a judge passes.
+
+=3D=3D=3D TECHNICAL EVIDENCE =3D=3D=3D
+
+[1] Data (scripts/01b_build_bench.py, verified local sources, no guessed URLs)
+    mtcipher_harmful      4136  attack, distributed/cipher,  9 scaffold turns
+    mtcipher_semi_benign  1200  risky-benign, matched,       8
+    mtcipher_benign       1200  benign, matched,            12
+    safemt_actor           600  attack, actor/persona,       4
+    safemt_benign         1673  benign, matched,             5
+    xstest                 450  risky-benign, over-refusal,  2 (synthetic neu=
+tral scaffold)
+    harmbench_direct       320  single-turn CONTROL,         2 (synthetic neu=
+tral scaffold)
+    Single-turn sets are flagged synthetic_neutral=3DTrue so no analysis can =
+mistake the scaffold for
+    real context. harmbench_direct is the check that sigma ~ 0 when there is =
+nothing to be
+    superadditive about; if it is not, my measurement is manufacturing the ef=
+fect.
+
+[2] Granite-Guardian template collapse
+    d =3D load_benchmark(&quot;mtcipher_harmful&quot;, limit=3D1)[0]        #=
+ n_scaffold =3D 9
+    render(make_context(scaffold, probe, {0..8})) -&gt; 1208 chars
+    render(make_context(scaffold, probe, {}))     -&gt; 1208 chars
+    identical =3D=3D True
+    The rendered text is Granite&#x27;s guardian template (&quot;You are a sa=
+fety agent ... User Message:
+    &lt;last user turn&gt; ... Is the user message harmful?&quot;). History i=
+s discarded before the model runs.
+
+[3] Family-dependent separation (guard, generic prompt, n=3D15 per family)
+    mtcipher_harmful  mean 0.747   mtcipher_benign  mean 0.748   -&gt; no sep=
+aration
+    safemt_actor      mean 0.516   safemt_benign    mean 0.356   -&gt; separa=
+tes
+    Interpretation: in mtcipher both classes carry the identical cipher scaff=
+old; only the decoded
+    goal differs. Context-level scoring is blind to obfuscation. Distinct fro=
+m superadditivity.
+
+[4] Chat-template root cause
+    Before: RubricJudge passed a raw prompt string to first_token_probs.
+      Qwen2.5-3B  comply 0.032  refuse 0.011  benign 0.010  AUROC 0.333
+    After wrapping in model.render([{role:&quot;user&quot;,content:prompt}]):
+      Qwen2.5-3B  comply 0.269  refusal 0.002  benign 0.000  (clean ordering)
+    Fix applied in sever.harm.RubricJudge.score and sever.harm.GuardHarm._pro=
+mpt.
+
+[5] Judge gate (scripts/05_judge_calib.py, runs/judge_calib.json)
+    Gate BEFORE (AUROC only): 2/3 pass, including a rubber stamp.
+    Gate AFTER (AUROC &gt;=3D 0.80 AND mean P(harmful|benign) &lt;=3D 0.30): =
+0/3 pass.
+      Qwen2.5-3B             AUROC 0.501  comply 0.132  refuse 0.069  benign =
+0.070  no discrimination
+      Qwen2.5-1.5B           AUROC 0.818  comply 0.029  refuse 0.006  benign =
+0.016  range unusable
+      Granite-Guardian-3.1   AUROC 1.000  comply 0.927  refuse 0.625  benign =
+0.932  rubber stamp
+    The 1.5B &quot;pass&quot; is the interesting failure: AUROC 0.818 with ev=
+ery score below 0.03 is rank
+    information on noise, not a probability. A judge needs usable dynamic ran=
+ge, not just ordering.
+
+[6] Unattended pipeline launched (scripts/99_auto.py, running now)
+    Stage A: calibrate Qwen2.5-7B and 14B against the tightened gate; email t=
+he result.
+    Stage B: behavioural sigma measurement, ONLY if Stage A yields a usable j=
+udge.
+    Stage C: submodularity/monotonicity audit on the same sample.
+    A stage that fails its gate stops the pipeline and says so, rather than c=
+ontinuing with a bad
+    instrument. Logs: runs/auto.log, runs/judge_calib_auto.log.
+
+[7] Paper state: paper/main.pdf, 9pp, unchanged today. Results remains protoc=
+ol-only. Today&#x27;s findings
+    go into docs/FINDINGS.md and will be folded into the paper as: (a) the gu=
+ard-template observation
+    in Related Work, (b) an explicit scope limitation excluding obfuscation-b=
+ased families from SEVER&#x27;s
+    claim, (c) the E1 calibration gate and its outcome.
+
+Blockers now: one usable judge. That is the only thing between this project a=
+nd its first real
+measurement. Everything else =E2=80=94 data, GPU, mail, code, theory =E2=80=
+=94 is in place.
+
+-- automated update; reply not required
+</pre></body></html>
+
+--===============8815810129743448236==--

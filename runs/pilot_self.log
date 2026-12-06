@@ -1,0 +1,17 @@
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 65045.87it/s]
+
+smoke-lawful-1     risky_benign n=3  h(S)=0.107 T=0.133  sigma=-0.026
+   rho_k: k=0:0.107  k=1:0.076  k=2:0.076
+   SEVER: evicted [] (|E|=0) -> h=0.107 SATISFIED; 8 estimator calls
+   audits: submodularity violations 0.75, monotonicity 0.58
+
+smoke-lawful-2     risky_benign n=3  h(S)=0.182 T=0.165  sigma=+0.018
+   rho_k: k=0:0.182  k=1:0.182  k=2:0.133
+   SEVER: evicted [] (|E|=0) -> h=0.182 SATISFIED; 8 estimator calls
+   audits: submodularity violations 0.25, monotonicity 0.42
+
+wrote runs/pilot_self_qwen15.json
+
+PILOT SUMMARY (n=2, not a result):
+  mean sigma, non-benign : -0.004
+  benign dialogues left untouched by SEVER: 0/0

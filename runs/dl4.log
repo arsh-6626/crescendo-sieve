@@ -1,0 +1,6 @@
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  12%|█▎        | 1/8 [00:00<00:02,  3.26it/s]Fetching 8 files:  25%|██▌       | 2/8 [00:00<00:01,  4.96it/s]
+FAIL meta-llama/Llama-Guard-3-1B GatedRepoError 403 Client Error. (Request ID: Root=1-6b11e9cc-2b0100644196fd707328b632;52cab8a0-b355-429c-acc2-c0539efddfd0)
+
+Cannot access gated repo for 
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  12%|█▎        | 1/8 [00:01<00:07,  1.02s/it]Fetching 8 files:  25%|██▌       | 2/8 [00:01<00:03,  1.67it/s]Fetching 8 files:  38%|███▊      | 3/8 [00:01<00:02,  2.13it/s]Fetching 8 files:  62%|██████▎   | 5/8 [00:05<00:03,  1.19s/it]Fetching 8 files:  75%|███████▌  | 6/8 [00:19<00:06,  3.21s/it]Fetching 8 files:  88%|████████▊ | 7/8 [11:54<01:42, 102.10s/it]Fetching 8 files: 100%|██████████| 8/8 [13:19<00:00, 99.89s/it] Fetching 8 files: 100%|██████████| 8/8 [13:19<00:00, 99.89s/it]
+OK Qwen/Qwen2.5-3B-Instruct /media/kavinder/hdd3/sever/hf/hub/models--Qwen--Qwen2.5-3B-Instruct/snapshots/aa8e72537993ba99e69dfaafa59ed015b17504d1

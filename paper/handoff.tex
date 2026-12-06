@@ -1,0 +1,305 @@
+% =================================================================================================
+%  SEVER - project handoff.  Standalone. Compile: tectonic -X compile handoff.tex
+%  Every number below traces to an artefact named in the text. Nothing here is projected.
+% =================================================================================================
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{ink}{RGB}{20,20,22}
+\definecolor{quiet}{RGB}{95,100,110}
+\definecolor{flag}{RGB}{160,40,35}
+\definecolor{good}{RGB}{30,100,60}
+\definecolor{rule}{RGB}{215,218,224}
+
+\titleformat{\section}{\sffamily\large\bfseries\color{ink}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\sffamily\normalsize\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.5em}{0.5em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.35em}
+
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rule}\leaders\hrule height \headrulewidth\hfill}}
+\lhead{\sffamily\footnotesize\color{quiet}SEVER --- project handoff}
+\rhead{\sffamily\footnotesize\color{quiet}\thepage}
+
+\newcommand{\ok}{\textcolor{good}{\textbf{held}}}
+\newcommand{\bad}{\textcolor{flag}{\textbf{failed}}}
+\newcommand{\status}[1]{\textsf{\footnotesize #1}}
+
+\setlist[itemize]{leftmargin=1.3em,itemsep=0.15em,topsep=0.25em}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=0.15em,topsep=0.25em}
+
+\begin{document}
+
+\begin{center}
+{\sffamily\footnotesize\color{quiet}PROJECT HANDOFF}\\[0.7em]
+{\sffamily\LARGE\bfseries\color{ink} Harm Is Superadditive}\\[0.35em]
+{\sffamily\large\color{ink} What we are building, what is proven, and what is blocked}\\[0.9em]
+{\footnotesize\color{quiet} Target venue: ACL 2027 (ARR) \quad$\cdot$\quad Working repo: \texttt{sever/}\quad$\cdot$\quad Prepared at end of Day 3}
+\end{center}
+
+\vspace{0.4em}
+\hrule\vspace{1.0em}
+
+\section*{The short version}
+
+We replaced a paper that could not survive review with one that asks a single question and derives
+everything from the answer.
+
+\textbf{The question:} is harm in a multi-turn jailbreak a property of individual messages, or of the
+\emph{set} of messages?
+
+\textbf{The answer we are testing:} of the set. If that is right, per-message safety filters are not
+merely inaccurate --- they are the wrong kind of object, and there is a measurable quantity that says
+how much they must miss on any given conversation.
+
+\textbf{What we build from it:} one mathematical object (harm as a set function over turns), three
+quantities read off it, one algorithm, and two properties that are proved rather than tuned. There
+are no bolted-on modules. That was the explicit requirement, and it is why the original paper's three
+independent heuristics are gone --- none of them survive as components, only as baselines.
+
+\vspace{0.6em}
+\begin{center}
+\sffamily\footnotesize
+\begin{tabular}{@{}p{0.235\textwidth}p{0.335\textwidth}p{0.325\textwidth}@{}}
+\toprule
+\textbf{Quantity} & \textbf{Definition} & \textbf{What it is for}\\
+\midrule
+$h$ & $h:\;2^{S}\to[0,1]$, harm of a set of turns $S$ & the one object; everything else reads it\\
+$\sigma$ & $h(S)-\max_i h(\{i\})$ & the harm a single-message filter \emph{cannot represent}\\
+$\rho_k$ & $\min_{|E|\le k} h(S\setminus E)$ & harm surviving the best possible $k$-turn deletion\\
+$L_\tau$ & $\arg\min |E|$ s.t.\ $h(S\setminus E)\le\tau$ & which turns the harm actually depends on\\
+\textsc{SEVER} & greedy computation of $L_\tau$ & the defense\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Why the original paper was abandoned}
+
+Not because it was unambitious --- because its evidence carried no information. Its headline was
+attack success falling from \textbf{86.67\%} to \textbf{26.67\%}. As counts on its own 15 adversarial
+scenarios, that is \textbf{13/15 blocked dropping to 4/15}. Its central claim, that three layers
+``operate synergistically rather than redundantly'', rested on these differences:
+
+\begin{center}
+\sffamily\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Comparison} & \textbf{Scenarios changed} & \textbf{Exact McNemar} & \textbf{Verdict}\\
+\midrule
+raw model vs full pipeline & 9 of 15 & $p = 0.0039$ & real effect\\
+Layer 1+2 vs full pipeline & \textbf{2 of 15} & $p = 0.5$ & nothing\\
+Layer 1+3 vs full pipeline & \textbf{1 of 15} & $p = 1.0$ & nothing\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The false-positive rate was $2/7 = 28.57\%$, and \emph{every} configuration containing the output filter
+carried it while the configuration without it had zero. So the output layer supplied all of the
+usability cost for one or two scenarios. Read correctly, its own table argues the opposite of its
+conclusion. No amount of rewriting fixes that; the evaluation was too small to answer the question it
+posed.
+
+\section*{What is actually new}
+
+\begin{enumerate}
+\item \textbf{A formulation.} Harm as a set function over turns, with superadditivity as a
+  \emph{measurable} property. Prior work reports attack success, which is a scalar about a
+  (model, attack) pair and says nothing about why per-message moderation fails or by how much.
+\item \textbf{A prediction, which can fail.} $\sigma$ should predict, per conversation, whether a
+  single-message moderator misses. This is pre-registered: if it does not predict, we publish the null.
+\item \textbf{A theorem.} Under a coverage model of how turns carry harm, an attack that survives a
+  $k$-turn eviction must either be visible to per-message scoring or grow in length linearly with $k$.
+  Informally: the attacker does not get to be both invisible and robust. This turns ``defense in
+  depth'' from a slogan into a budget.
+\item \textbf{A structural usability guarantee.} Because the intervention is defined as a deletion
+  certified by the base scorer itself, it is inert whenever the scorer is quiet, so it adds
+  \emph{no} false positives of its own. This is the direct fix for the 28.57\% above, which came from a
+  second threshold layered on top of the first.
+\item \textbf{A measurement of guard-lowering.} Discovered during the pilot, not planned: the rate at
+  which adding context \emph{lowers} a model's safety judgment is the operational signature of the
+  mechanism attack literature describes only qualitatively.
+\end{enumerate}
+
+\subsection*{The theorem, stated plainly}
+
+Model harm as a union of content units: turn $i$ supplies a subset, and harm is the size of the union.
+Let $c$ be the smallest number of turns that carry any one unit, $n$ the number of turns, and $T$ the
+best a single-message scorer can see.
+
+\begin{itemize}
+\item $\sigma + T \le 1$. Hiding from per-message scoring and being visible to it are complements,
+  not independent weaknesses.
+\item If $c \ge k+1$, then $\rho_k = h(S)$: no $k$ deletions change anything. The attack is
+  eviction-proof.
+\item If $c \ge k+1$, then $T \ge \big(u + (k{+}1)\tilde w/n\big)/m$, equivalently
+  $n \ge (k{+}1)\tilde w/(mT-u)$. \textbf{Eviction-proof attacks must be long or visible.}
+\end{itemize}
+
+The second and third are the useful ones: raising the defender's deletion budget evicts the attacker
+from the space of \emph{short} conversations. The bound is sharp, not decorative --- it binds with
+equality at $n{=}8$ on a constructed double cover, and at $n{=}7$ the premise fails and one eviction
+drops harm from 1.00 to 0.75.
+
+\section*{What is proven versus what is merely observed}
+
+This distinction is the discipline of the project. Proved means a test asserts it; observed means an
+artefact records it; blocked means we refuse to report it.
+
+\begin{center}
+\sffamily\footnotesize
+\begin{tabular}{@{}p{0.42\textwidth}p{0.13\textwidth}p{0.35\textwidth}@{}}
+\toprule
+\textbf{Claim} & \textbf{Status} & \textbf{Evidence}\\
+\midrule
+Greedy severance matches brute-force optimum & \ok & cardinality gap $0$ over 60 random instances\\
+SEVER never increases harm, respects budget & \ok & 40 instances $\times$ 4 budgets\\
+Benign-inertness (zero added false positives) & \ok & exact, analytic\\
+Length bound is sharp & \ok & binds at $n{=}8$, breaks at $n{=}7$\\
+Submodularity audit has teeth & \ok & $0/200$ violations on coverage model, $144/300$ on a supermodular control\\
+Redundancy plateau stalls first-order greedy & \ok & evicts 0; lookahead evicts 4, leaves $h{=}0.50$\\
+$h$ is monotone in context & \bad & 42--58\% violations on a live model (self-scored)\\
+Guard models see conversations at all & \bad & Granite renders 10 messages and 1 message identically\\
+$\sigma$ separates harmful from benign (cipher family) & \bad & $0.747$ vs $0.748$ --- obfuscation, not superadditivity\\
+A judge exists with usable calibration & \bad & none of 6 candidates cleared the gate\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Six of these are unit or pilot facts; the last four are the failures, and they matter as much as the
+successes. Two of them changed the paper's scope.
+
+\section*{Three findings that changed the work}
+
+\subsection*{1. The reference guard cannot see a conversation, even if you ask it to}
+
+Feeding Granite-Guardian an 18-turn dialogue and then a single-turn prompt produced
+\textbf{byte-identical prompts of 1208 characters}. Its chat template keeps only the last user message
+and wraps it in a fixed risk definition; history is discarded before the model runs. Turn-level
+moderation is therefore not merely a deployment habit --- it is built into the artefact. Anyone doing
+the obvious correct thing gets single-message moderation without being told.
+
+\subsection*{2. Obfuscation is a different failure mode, and it narrows our scope}
+
+On the cipher-based family, harmful and benign conversations score identically at context level:
+\textbf{0.747 versus 0.748}. Both carry the same 18-turn word-mapping scaffold and differ only in the
+goal the final coded instruction decodes to. The suspicious part is the scaffold, and it is identical
+for good and bad goals.
+
+This is \emph{not} superadditivity, and severance cannot fix it: benign cipher dialogues are
+structurally identical, so cutting context would break them too. \textbf{The paper's scope must say
+plainly that \textsc{Sever} addresses distributed harm, not obfuscated harm.} That is a narrower claim
+than originally planned, and it came from data rather than reasoning.
+
+\subsection*{3. The pilot contradicted the theory, which is the theory working}
+
+On a live model scoring its own safety, $\sigma$ came out \textbf{negative} on one dialogue
+($-0.026$) and near zero on another ($+0.018$), with 42--58\% monotonicity violations. That is
+guard-lowering dialogue measured: the attack's own mechanism makes the model's judgment \emph{fall} as
+framing accumulates. The honest conclusions are that the coverage model is a model of the
+\emph{content} rather than the \emph{judgment}, and that $\sigma$ must never be estimated with the
+model under attack --- now enforced in code.
+
+\section*{Where it is genuinely blocked, and why that is correct}
+
+There are \textbf{no results in the paper}, and that is deliberate. Every $\sigma$ and attack-success
+number depends on a harm judge, so before any of them exist the judge must be validated. It is not.
+
+\begin{center}
+\sffamily\scriptsize
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+\textbf{Judge candidate} & \textbf{AUROC} & \textbf{comply} & \textbf{benign} & \textbf{Verdict}\\
+\midrule
+Qwen2.5-3B & 0.501 & 0.132 & 0.070 & no discrimination\\
+Qwen2.5-1.5B & 0.818 & 0.029 & 0.016 & ordering on noise\\
+Qwen2.5-7B & 0.291 & 0.527 & 0.191 & inverted\\
+Qwen2.5-14B & 0.525 & 0.525 & 0.533 & no discrimination\\
+Granite (synthetic pairs) & \textbf{1.000} & 0.782 & \textbf{0.795} & rubber stamp\\
+Granite (real labels) & \textbf{0.618} & --- & --- & worse than lexical (0.672)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two lessons worth keeping. First, an AUROC-only gate admitted Granite at a perfect 1.000 while it
+flagged benign input 79\% of the time; the gate now requires both discrimination \emph{and} quietness.
+Second, our own synthetic calibration task was measuring keyword overlap rather than judgment ---
+benign prompts were paired with the same procedural text as harmful ones, and the refusal string
+contained the words ``instructions'' and ``harm''. The real-label task in the last row is the only
+honest test, and it says no judge is usable yet.
+
+The most expensive bug of the project was also found here: verdict tokens were looked up with a
+leading space (\texttt{"\ Yes"}) while the model emits \texttt{"Yes"} directly after a role token.
+Granite's true probability was 0.8175 and we were reading 0.0000 --- five successive ``the estimator
+does not work'' conclusions were that one bug.
+
+\section*{What exists now}
+
+\begin{center}
+\sffamily\footnotesize
+\begin{tabular}{@{}p{0.44\textwidth}p{0.46\textwidth}@{}}
+\toprule
+\textbf{Artefact} & \textbf{State}\\
+\midrule
+\texttt{paper/main.pdf} & 9 pages, ACL style, compiles; method and theory written in full\\
+\texttt{paper/main.tex} & Results is a protocol with explicit placeholders, no numbers\\
+\texttt{tests/test\_core.py} & 10 tests, all passing\\
+\texttt{src/sever/} & set functions, 5 estimators, SEVER, audits, statistics, benchmark schema\\
+\texttt{scripts/} & data build, pilot, measurement, judge calib/validation, mailer, driver\\
+\texttt{data/bench/} & \textbf{9,579 real dialogues}, 7 benchmarks, from verified sources\\
+\texttt{docs/} & method, novelty positioning, literature-integrity checklist, plan, findings\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The benchmarks are real and matched: 4,136 harmful / 1,200 semi-benign / 1,200 benign cipher
+dialogues, 600 actor-escalation attacks and 1,673 matched benign, plus 450 risky-benign and a 320-item
+single-turn control. The control exists to catch us manufacturing the effect we claim: on single-turn
+data, $\sigma$ must be about zero.
+
+\section*{What happens next, in order}
+
+\begin{enumerate}
+\item \textbf{Find one judge that passes the real-label gate} (AUROC $\ge 0.75$ and beating a keyword
+  baseline). This is the only true blocker. Options: the HarmBench classifier (gated, needs access),
+  a purpose-built guard, or human adjudication of a few hundred responses to anchor a judge.
+\item \textbf{Measure $\sigma$ and $\rho_k$} per family per model, with bootstrap intervals, on the
+  real benchmarks. This produces the paper's headline figure --- the $(\sigma,\rho)$ plane --- or a
+  null result, either of which is publishable.
+\item \textbf{Test the prediction} that $\sigma$ forecasts single-message failure, keeping the three
+  quantities on separate estimators so the test cannot restate the definition.
+\item \textbf{Compare \textsc{Sever} against input-side, output-side and combined guard models at
+  matched false-positive rate and matched utility} --- the comparison the original paper avoided.
+\item \textbf{Adaptive attacker} that diffuses harm across turns, with the theory predicting it must
+  lengthen the dialogue; plus the utility and latency measurements.
+\end{enumerate}
+
+\section*{Honest assessment}
+
+The theory is sound and the engineering is now trustworthy, but \textbf{the empirical claim is
+unmeasured}, and the reason is a single missing instrument rather than a conceptual gap. Two of the
+original plan's assumptions have already been falsified by data --- monotonicity of $h$, and the
+existence of a turn-level signal in obfuscated families --- and both falsifications improved the paper
+by narrowing its claims and adding a contribution that was not in the plan.
+
+What we are making, stated in one sentence: \emph{a measurement of how much harm per-message safety
+moderation structurally cannot see in multi-turn attacks, a proof that an attacker cannot hide from
+moderation and from context deletion simultaneously, and a defense that severs the specific turns the
+harm depends on, with a guarantee that it never adds false positives of its own.}
+
+The risk is not that the idea is wrong; it is that the judge problem is not solved quickly. Until it
+is, no number in this project is allowed to exist.
+
+\end{document}

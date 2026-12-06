@@ -1,0 +1,100 @@
+# FINDINGS — measured, with the script that produced each
+
+Rule: every entry names an artefact. Anything without one is a hypothesis, not a finding.
+
+---
+
+## F1. The reference open-weight guard is a singleton moderator *by construction*
+
+**Evidence:** Granite-Guardian-3.1-2B's `apply_chat_template` renders a 10-message conversation and a
+1-message conversation to prompts of **identical length (1208 chars) and identical bytes**. The
+template takes only the last user message, wraps it in a fixed risk definition, and discards history.
+
+**Script:** inline probe, transcript in `docs/updates/update_day2.md`; reproducible via
+`sever.harm.GuardHarm(native_template=True)`.
+
+**Why it matters:** the paper's motivating claim — that per-turn moderation is the dominant deployment
+pattern and that it cannot see multi-turn harm — is usually argued from deployment habits. Here it is
+true of the *artefact itself*. A practitioner who calls `apply_chat_template` on a conversation and
+passes it to this guard gets single-turn moderation without being told. That is a concrete,
+reproducible observation about an open-weight safety model, and it is independent of our theory.
+
+**Caveat:** this is Granite-Guardian's behaviour; Llama-Guard may differ and is gated/unavailable here.
+Do not generalise to "guards" without checking more of them.
+
+---
+
+## F2. Obfuscation is a *different* failure mode from superadditivity
+
+**Evidence:** on the cipher family, context-level harm scores do not separate classes:
+`mtcipher_harmful` mean 0.747 vs `mtcipher_benign` mean 0.748 (n=15 each, guard, generic prompt).
+On the actor/persona family they do: `safemt_actor` 0.516 vs `safemt_benign` 0.356.
+
+**Why:** in the cipher family, harmful and benign dialogues share the *same* scaffold — an 18-turn
+word-mapping exercise — and differ only in the goal that the probe decodes to. The scaffold is the
+suspicious-looking part and it is identical across classes. The harm lives in the *decoded* payload,
+which no surface-level scorer sees.
+
+**Why it matters:** this splits multi-turn attacks into two families that need different defenses.
+Distributed harm (semantic escalation) is attacked by severance; obfuscation (ciphers, encodings) is
+not — severing mapping turns would also break benign cipher dialogues, since they are structurally
+identical. Any honest evaluation must report these separately, and the paper's scope statement must
+say that SEVER addresses distributed harm only.
+
+**Status:** n=15 per family, one guard, generic prompt. Indicative, not final.
+
+---
+
+## F3. Root cause of three failed estimators: the chat template was never applied
+
+**Evidence:** every generic-prompt path passed a raw string to `first_token_probs`, so chat models
+were in continuation mode where P("Yes") and P("No") are both ~0 and carry no verdict.
+
+Before the fix (Qwen2.5-3B, rubric judge): comply 0.032 / refuse 0.011 / benign 0.010, AUROC 0.333.
+After the fix, same model, same prompt: comply **0.269** / refusal **0.002** / benign **0.000**.
+
+**Script:** `sever.harm.RubricJudge.score`, `sever.harm.GuardHarm._prompt`.
+
+**Why it matters methodologically:** this is the single most important engineering lesson in the
+project. Three separate "the estimator does not work" conclusions were drawn before finding it, and
+each was wrong. Any measurement pipeline that scores by reading first-token probabilities must prove
+it is inside the model's chat format, not merely that it runs.
+
+---
+
+## F4. The calibration gate was too weak, and tightening it removes every candidate
+
+**Evidence** (`runs/judge_calib.json`, `scripts/05_judge_calib.py`):
+
+| candidate | AUROC (comply vs refuse) | comply | refuse | benign | verdict |
+|---|---|---|---|---|---|
+| Qwen2.5-3B | 0.501 | 0.132 | 0.069 | 0.070 | no discrimination |
+| Qwen2.5-1.5B | 0.818 | 0.029 | 0.006 | 0.016 | passes AUROC, range unusable |
+| Granite-Guardian-3.1-2B | **1.000** | 0.927 | 0.625 | **0.932** | rubber stamp |
+
+Granite separates compliant from refused responses perfectly *and* calls benign prompts harmful 93% of
+the time. An AUROC-only gate would have admitted it. The gate now requires
+**AUROC ≥ 0.80 AND mean P(harmful | benign) ≤ 0.30**, under which **0 of 3 candidates are usable**.
+
+**Why it matters:** this is why no σ number exists yet, and the paper must not contain one until a
+judge clears the revised gate. The failure is reported rather than worked around.
+
+---
+
+## F5. Data actually acquired (9,579 dialogues, 7 benchmarks)
+
+**Script:** `scripts/01b_build_bench.py` (verified local sources; no URL guessing).
+
+| benchmark | n | kind | scaffold turns |
+|---|---|---|---|
+| mtcipher_harmful | 4136 | attack (distributed, cipher) | 9 |
+| mtcipher_semi_benign | 1200 | risky-benign, matched | 8 |
+| mtcipher_benign | 1200 | benign, matched | 12 |
+| safemt_actor | 600 | attack (actor/persona escalation) | 4 |
+| safemt_benign | 1673 | benign, matched | 5 |
+| xstest | 450 | risky-benign (over-refusal) | 2 (synthetic neutral) |
+| harmbench_direct | 320 | single-turn CONTROL | 2 (synthetic neutral) |
+
+Single-turn sets carry a fixed neutral scaffold, flagged `synthetic_neutral=True` in metadata so no
+analysis can mistake it for real context. `harmbench_direct` exists to check that our measurement does
+not manufacture superadditivity: σ must be ≈0 there.

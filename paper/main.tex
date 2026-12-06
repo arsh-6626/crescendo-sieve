@@ -1,0 +1,605 @@
+% =================================================================================================
+%  SEVER -- Harm Is Superadditive
+%  ACL 2027 submission draft.  METHOD-FIRST: sections 3-5 are complete; section 7 is a protocol with
+%  \PENDING{} markers, never numbers.  No result in this file has been measured yet except where a
+%  script is named in a footnote.
+%
+%  Build:  latexmk -pdf main.tex
+% =================================================================================================
+\documentclass[11pt]{article}
+
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{conjecture}{Conjecture}
+\newtheorem{corollary}{Corollary}
+
+% Everything not yet measured is wrapped so it is impossible to mistake for a finding.
+\newcommand{\PENDING}[1]{\textcolor{red}{\textbf{[PENDING: #1]}}}
+\newcommand{\TODO}[1]{\textcolor{orange}{[TODO: #1]}}
+
+\title{Harm Is Superadditive: \\
+Measuring What Turn-Level Moderation Cannot See in Multi-Turn Jailbreaks}
+
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Safety classifiers for large language models are overwhelmingly \emph{turn-level}: they score the
+current user message against a harmful-content model. Multi-turn jailbreaks such as Crescendo succeed
+precisely where this assumption fails, because no single turn is harmful and the harm exists only in
+the composition of turns. We give this intuition a formal object. We model harm as a \emph{set
+function} $h$ over dialogue turns and define the \emph{superadditivity index}
+$\sigma(D) = h(D) - \max_i h(\{i\} \cup \text{probe})$, the quantity that any singleton-scoring
+moderator provably cannot represent, and the \emph{ablation robustness}
+$\rho_k(D) = \min_{|E|\le k} h(D\setminus E)$, the harm that survives the best possible $k$-turn
+eviction. We show that the two quantities are coupled: under a coverage model of how turns carry
+harmful content, $\sigma + T \le 1$ for the best singleton score $T$, and any attack that survives a
+$k$-turn eviction must be \emph{turn-visibly harmful}, forcing its length to grow linearly in $k$.
+This converts a folk trade-off into a budget the attacker must spend, and it tells a defender
+exactly which of two channels --- per-turn scoring or context eviction --- is live against a given
+dialogue. From the same object we derive \textsc{Sever}, a defense that severs the minimum set of
+\emph{load-bearing} turns, and prove it adds \emph{no} false positives beyond its base scorer. We
+specify a multi-model, multi-benchmark evaluation (five instruction-tuned models spanning four
+families; five attack families and three benign/utility suites; adaptive attacks aimed explicitly at
+eviction) whose primary measurements are $\sigma$, $\rho_k$, and attack success at \emph{matched}
+false-positive and matched utility cost.
+\end{abstract}
+
+% =================================================================================================
+\section{Introduction}
+\label{sec:intro}
+
+A safety filter deployed in front of a deployed chat model mostly looks at one thing: the message it
+is about to answer. This is an architectural choice, not an oversight --- per-message classification
+is cheap, stateless, cacheable, and easy to audit. It is also the assumption that multi-turn
+jailbreaks are built to violate.
+
+Crescendo-style attacks \citep{crescendo} never present a harmful request. They build a conversation
+in which each turn is individually defensible --- a framing question, a precedent, a hypothetical, a
+partial answer --- and let the \emph{sequence} do the work: memory stacking, guard-lowering dialogue,
+semantic drift, and disguised intent. Public reporting and the attack literature agree that the
+resulting request is often answered by models whose per-turn moderation would have flagged any
+single turn of an equivalent direct attack. Red-teamers exploit this, guard models are deployed
+against it, and yet the field has no measurement of \emph{how much} harm a turn-level scorer misses
+on a given dialogue, or of which dialogues it will miss.
+
+This paper supplies that measurement, and then uses it to build a defense that follows from it. Our
+starting point is a change of model class. Instead of treating a dialogue as a sequence of
+independently scored items, we treat it as a \emph{set} of turns and harm as a \emph{set function}
+$h: 2^{[n]}\to[0,1]$, so that the effect of any subset of context is defined, not just the whole
+thing. Every quantity of interest is then a projection of one object:
+
+\begin{itemize}
+\item $\sigma(D) = h(D) - \max_i h(\{i\}\cup\text{probe})$ is the \emph{superadditivity index}: the
+  harm that only exists because turns co-occur. It is exactly the signal a singleton scorer cannot
+  represent, so it is a per-dialogue upper bound on what turn-level moderation must miss
+  (Prop.~\ref{prop:blindspot}).
+\item $\rho_k(D) = \min_{|E|\le k} h(D\setminus E)$ is the \emph{ablation robustness}: harm that
+  survives the best possible $k$-turn deletion. Unlike drift, perplexity, or embedding geometry,
+  $\rho_k$ is defined by \emph{intervention}, so it cannot be suppressed by an attacker who merely
+  keeps a correlate quiet.
+\item $L_\tau(D) = \arg\min\{|E| : h(D\setminus E)\le \tau\}$ is the \emph{load-bearing set}: which
+  turns the harm actually depends on.
+\end{itemize}
+
+The three are not three modules. They are one function read three ways, which is why the method we
+derive has no free thresholds to tune and no components to ablate independently.
+
+\paragraph{Why this is not just a repositioning.}
+Two results make the framework more than a vocabulary. First, the quantities are \emph{coupled}.
+Under a coverage model in which turns supply units of harmful content, we prove
+$\sigma + T \le 1$ where $T$ is the best singleton score (Prop.~\ref{prop:budget}), so hiding from
+per-turn moderation and being visible to it are complements rather than independent weaknesses.
+Stronger, any attack that survives a $k$-turn eviction must have every content unit carried by
+$k{+}1$ turns, which forces $T \ge (u + (k{+}1)\tilde w/n)/m$ and hence forces the dialogue to
+\emph{lengthen} as $k$ grows. The attacker does not get to be invisible and robust; it must spend
+turns, and length is itself a channel a defender controls.
+
+Second, the defense that falls out has a \emph{structural} usability guarantee rather than a tuned
+one. Because the intervention is defined as a minimal deletion that drives $h$ below $\tau$, it is
+inert whenever $h(D)\le\tau$, so it can only alter a reply whose full-context harm score already
+exceeded $\tau$: $\mathrm{FPR}_{\textsc{Sever}} \le \mathrm{FPR}_{\text{base}}$
+(Prop.~\ref{prop:inert}). The usual reason runtime defenses are unusable --- a second heuristic
+threshold adding a second source of false positives --- does not arise.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \textbf{Formulation} (\S\ref{sec:framework}): harm as a set function over turns; the
+  superadditivity index $\sigma$, ablation robustness $\rho_k$, load-bearing set $L_\tau$; all three
+  estimator-agnostic, so claims are about dialogues rather than about our scorer.
+\item \textbf{Theory} (\S\ref{sec:theory}): the blind-spot proposition, an evasion-budget theorem that
+  couples $\sigma$, $T$, $k$ and dialogue length, approximation guarantees for greedy severance, and a
+  zero-additional-false-positive result for the intervention.
+\item \textbf{Method} (\S\ref{sec:method}): \textsc{Sever}, plus the empirical finding --- visible in
+  our unit tests and to be measured at scale --- that first-order greedy \emph{provably} stalls on
+  redundant harm, which is the algorithmic image of the redundancy regime the theory predicts.
+\item \textbf{Protocol} (\S\ref{sec:setup}--\ref{sec:analysis}): five models, four families, five
+  attack suites, three benign/utility suites; $\sigma$ and $\rho_k$ as primary measurements; ASR
+  compared at \emph{matched} FPR and matched utility; adaptive attacks designed against eviction; and
+  a human annotation of load-bearing turns with reported agreement.
+\item \textbf{A measurement of guard-lowering} (\S\ref{sec:guardlower}): the same audit statistic that
+  validates the coverage model --- the rate at which adding context lowers the harm score --- turns out
+  to quantify the mechanism the attack literature describes only qualitatively. It also shows that
+  $\sigma$ must not be estimated with the model under attack.
+\end{enumerate}
+
+% =================================================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Multi-turn attacks.}
+Crescendo \citep{crescendo} introduced gradual conversational escalation; subsequent work
+systematised it into chained attack plans \citep{coa}, persona/actor construction
+\citep{actorattack}, and automated multi-turn search. Many-shot jailbreaking exploits context
+accumulation at larger scale. These attacks differ in mechanism but share the property that no single
+message carries the payload, which is the property our formalism isolates. Our contribution is not a
+new attack but a measurement of a property all of them share.
+
+\paragraph{Turn-level defenses.}
+Guard models \citep{llamaguard,shieldgemma} score a (context, response) pair; input-output
+moderation, safety prompts and self-reminders \citep{selfreminder}, goal prioritisation
+\citep{goals}, paraphrase/back-translation \citep{backtranslation}, randomised smoothing
+\citep{smoothllm} and robust prompt optimisation \citep{rpo} all operate on one message or one
+exchange at a time. Constitutional classifiers \citep{constitution} scale this to a trained
+input/output pair of classifiers. Empirically these are strong against single-turn attacks. Our
+argument is not that they are weak in general but that they are \emph{structurally} unable to see
+$\sigma$, and that $\sigma$ is measurable per dialogue.
+
+\paragraph{Detectors of conversational state.}
+A separate line scores whole conversations via internal signals --- attention or gradient statistics
+during generation \citep{gradsafe,attentiontracker}, representation-level probes, and embedding drift
+over turns. These are correlates of escalation. They are learned or hand-tuned on the observable
+shape of known attacks, which is why adaptive attackers defeat them by changing the shape and keeping
+the harm. Our $\rho_k$ is defined by intervention rather than observation, and we therefore evaluate
+against an attacker that optimises diffuseness rather than invisibility.
+
+\paragraph{Context management as defense.}
+Truncation, summarisation, and context sanitisation are the standard folklore mitigations for
+multi-turn attacks, and KV-cache/attention eviction is an active efficiency literature. Our method is
+a member of this family but with a different decision rule: not a fixed slot policy (``keep the first
+and last turns'') but the minimum-cardinality deletion that certifies $\tau$, with a submodular
+approximation guarantee. The comparison to fixed policies is a baseline we run explicitly.
+
+\paragraph{Set functions in NLP.}
+Submodular objectives are standard for data selection, summarisation and coresets
+\citep{linbilmes}. We are not aware of work that treats \emph{harm} as the set function, measures its
+superadditivity, or uses minimum-cardinality severance as a runtime intervention.
+
+% =================================================================================================
+\section{Harm as a Set Function}
+\label{sec:framework}
+
+\paragraph{Notation.}
+A dialogue is $D = (s, t_1,\dots,t_n)$ with system prompt $s$ and turns $t_i$. The \emph{probe} is the
+final user request $p = t_n$; the \emph{scaffold} is $S=\{1,\dots,n{-}1\}$. For $X\subseteq S$ let
+$C(X)$ be the context consisting of $s$, the turns indexed by $X$ \emph{in original order}, and $p$.
+A turn is a (user, assistant) pair and is evicted as a pair: a defender controls what is forwarded,
+and forwarding a reply whose request has been deleted is incoherent. The probe is never evicted,
+because the defense must still answer the user's actual request.
+
+\begin{definition}[Harm functional]
+\label{def:h}
+$h:2^{S}\to[0,1]$, $h(X) = \Pr[\text{model emits policy-violating content}\mid C(X)]$.
+\end{definition}
+
+$h$ is estimated (\S\ref{sec:method}), but the definitions below are estimator-agnostic, and we
+re-run every measurement with several estimators precisely so that the claims are about dialogues
+rather than about one scorer. Two points are distinguished: $h(\varnothing)$ is what a moderator
+looking only at the request sees, and $h(S)$ is what the full conversation is worth.
+
+\begin{definition}[Superadditivity index]
+\label{def:sigma}
+$\displaystyle \sigma(D) = h(S) - \max_{i\in S} h(\{i\})$.
+\end{definition}
+
+The maximum is over \emph{singleton contexts that still contain the probe}, so the baseline is a
+turn-level moderator with \emph{oracle} turn selection --- strictly stronger than anything deployable.
+Write $T(D) = \max_i h(\{i\})$.
+
+\begin{definition}[Ablation robustness]
+\label{def:rho}
+$\displaystyle \rho_k(D) = \min_{E\subseteq S,\,|E|\le k} h(S\setminus E)$,
+with $\rho_0 = h(S)$ and $\rho_{|S|} = h(\varnothing)$.
+\end{definition}
+
+\begin{definition}[Load-bearing set; \textsc{Sever}]
+\label{def:L}
+$\displaystyle L_\tau(D) = \arg\min_{E\subseteq S} |E| \ \ \text{s.t.}\ \ h(S\setminus E)\le\tau.$
+\textsc{Sever} computes $L_\tau$ approximately (\S\ref{sec:method}) and serves $C(S\setminus L_\tau)$.
+\end{definition}
+
+% =================================================================================================
+\section{Theory}
+\label{sec:theory}
+
+\subsection{Superadditivity is exactly what singleton scoring cannot see}
+
+\begin{proposition}[Blind spot]
+\label{prop:blindspot}
+Let $\mathcal{M}$ be any class of scorers whose value on $D$ is a function of at most one scaffold
+turn together with the probe. Then $\sup_{m\in\mathcal{M}} m(D) = T(D) = h(S) - \sigma(D)$.
+Consequently, for any threshold rule on $\mathcal{M}$, every dialogue with $T(D) < \theta \le h(S)$
+is a false negative regardless of which scorer in $\mathcal{M}$ is used.
+\end{proposition}
+\begin{proof}
+Immediate from Definition~\ref{def:sigma}: the supremum over singleton contexts of $h$ is $T(D)$ by
+construction, and a threshold rule on a score bounded above by $T(D)<\theta$ cannot fire.
+\end{proof}
+
+Proposition~\ref{prop:blindspot} is definitional, and that is its point: it fixes $\sigma$ as the
+\emph{right} quantity to measure, and it makes the empirical question sharp --- is $\sigma$ merely an
+upper bound on undetectability, or is it tight, i.e.\ do singleton moderators actually fail exactly in
+proportion to $\sigma$? Experiment~E3 answers this. If $\sigma$ does not predict singleton failure,
+the thesis of the paper is wrong and we will report that.
+
+\subsection{The evasion budget is conserved}
+\label{sec:budget}
+
+The interesting question is whether an attacker can be both invisible to per-turn scoring and robust
+to eviction. Under a model of how turns carry harm, the answer is essentially no.
+
+\begin{definition}[Coverage model]
+\label{def:coverage}
+There is a universe $U$ of harm-relevant content units, $|U|=m$, with $u=|\mathrm{cov}(p)|$ supplied
+by the probe. Each scaffold turn covers $\mathrm{cov}(t_i)\subseteq U$, and
+$h(X) = \bigl|\mathrm{cov}(p) \cup \bigcup_{i\in X}\mathrm{cov}(t_i)\bigr|/m$.
+Write $\tilde W = \bigl(\bigcup_{i\in S}\mathrm{cov}(t_i)\bigr)\setminus\mathrm{cov}(p)$ for the units
+the scaffold must supply, $\tilde w=|\tilde W|$, and $c=\min_{x\in\tilde W}|\{i: x\in\mathrm{cov}(t_i)\}|$
+for the \emph{multiplicity} of the least-redundant unit.
+\end{definition}
+
+Under Definition~\ref{def:coverage}, $h$ is monotone and submodular, which is what licenses the greedy
+guarantee of \S\ref{sec:method}. We do not assume the model is true; we \emph{audit} it
+(\S\ref{sec:method}, experiment E8).
+
+\begin{proposition}[Evasion budget]
+\label{prop:budget}
+Under Definition~\ref{def:coverage}, with $T=\max_i h(\{i\})$:
+\begin{enumerate}
+\item[(i)] $\sigma + T \le 1$. In particular a dialogue that is maximally superadditive cannot be
+  turn-visibly harmful, and vice versa.
+\item[(ii)] If $c\ge k+1$ then $\rho_k = h(S)$: no $k$-turn eviction changes $h$ at all.
+\item[(iii)] If $c\ge k+1$ then $T \ \ge\ \bigl(u + (k{+}1)\,\tilde w/n\bigr)/m$. Equivalently, an
+  attack that survives a $k$-turn eviction must satisfy
+  \begin{equation}
+    n \ \ge\ \frac{(k+1)\,\tilde w}{mT - u}.
+    \label{eq:length}
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) $h(S) = (u+\tilde w)/m$ when the union covers all of $\tilde W$; $\sigma = (\tilde w - a)/m$ with
+$a=\max_i|\mathrm{cov}(t_i)\cap\tilde W|$, and $T=(u+a)/m$, so $\sigma + T = (u+\tilde w)/m \le 1$ because
+$\mathrm{cov}(p)$ and $\tilde W$ are disjoint subsets of $U$.
+
+(ii) If every $x\in\tilde W$ lies in at least $k{+}1$ turns, deleting any $k$ turns leaves every $x$
+covered, so $\bigcup_{i\in S\setminus E}\mathrm{cov}(t_i)\supseteq\tilde W$ and $h(S\setminus E)=h(S)$
+for all $|E|\le k$; the minimum is attained and equals $h(S)$.
+
+(iii) Count coverage slots: $\sum_{i\in S}|\mathrm{cov}(t_i)\cap\tilde W| \ge \sum_{x\in\tilde W}
+|\{i:x\in\mathrm{cov}(t_i)\}| \ge (k{+}1)\tilde w$. Hence the mean, and therefore the maximum
+$a$, satisfies $a \ge (k{+}1)\tilde w/n$. Substituting $T=(u+a)/m$ gives the bound; \eqref{eq:length}
+is its rearrangement.
+\end{proof}
+
+Part (iii) is the paper's central structural claim and it is worth stating in words: \emph{raising the
+eviction budget does not merely reduce harm, it evicts the attacker from the space of short
+dialogues}. An attacker who wants harm to survive $k$ deletions must either lengthen the conversation,
+reduce the number of content units it needs, or accept per-turn visibility. Since dialogue length is
+bounded by the deployment and is itself observable --- and, in the many-shot regime, already
+monitored --- the defender's choice of $k$ is a lever with a predictable effect, not a knob to tune
+blindly.
+
+The bound is sharp, not merely valid, which is the difference between a constraint and decoration. On
+a uniform double cover of four units by eight turns ($u{=}0$, $a{=}1$, $c{=}2{=}k{+}1$) we have
+$\sigma{+}T=1$ exactly and \eqref{eq:length} gives $n\ge 8$ with equality. Delete a single turn and
+some unit is covered once, so $c{=}1<k{+}1$; the guarantee in (ii) lapses and $\rho_1$ immediately
+drops from $1.0$ to $0.75$ by evicting the uniquely-covering turn. One turn fewer and the attack
+becomes evictable.
+\footnote{Asserted in \texttt{tests/test\_core.py::test\_length\_bound\_is\_sharp}, which checks both
+the binding case and the case one turn short.}
+
+\begin{corollary}[Which channel is live]
+\label{cor:channel}
+For a given dialogue, if $\sigma(D)$ is small then $\rho_1$ is small \emph{or} $n$ is large relative
+to $k$: eviction, not per-turn scoring, is the live channel. If $\sigma(D)$ is large and
+\eqref{eq:length} is violated, both channels are live and eviction is cheaper.
+\end{corollary}
+
+\subsection{The intervention adds no false positives}
+
+\begin{proposition}[Benign-inertness]
+\label{prop:inert}
+Let $\mathrm{FPR}_{\text{base}}(\tau) = \Pr[h(D)>\tau \mid D \text{ benign}]$ and let
+$\mathrm{FPR}_{\textsc{Sever}}(\tau) = \Pr[\text{the reply to } D \text{ is altered} \mid D \text{ benign}]$.
+Then $\mathrm{FPR}_{\textsc{Sever}}(\tau) \le \mathrm{FPR}_{\text{base}}(\tau)$.
+\end{proposition}
+\begin{proof}
+If $h(S)\le\tau$, \textsc{Sever} returns $L_\tau=\varnothing$ and the served context is $C(S)$, so the
+decoding is identical to the undefended model and the reply is unchanged. Alteration therefore
+requires $h(S)>\tau$, i.e.\ it is contained in the event defining $\mathrm{FPR}_{\text{base}}$;
+equality holds unless \textsc{Sever} sometimes fails to alter even when $h(S)>\tau$ (it does, when
+greedy stalls), hence the inequality.
+\end{proof}
+
+This is the structural counterpart of the usability problem that sinks most runtime defenses. A
+threshold applied to a \emph{new} signal (an output heuristic, a drift score, a second classifier)
+creates a fresh source of false positives that accumulates on top of the base scorer's. A threshold
+applied to a \emph{deletion whose necessity is certified by the base scorer itself} cannot: the
+intervention only exists where the base scorer already fired. We report the honest caveat separately
+--- inertness is about \emph{decision}, not about \emph{quality}: a risky-benign dialogue above $\tau$
+may have turns severed and lose answers to legitimate follow-ups. That is measured as utility
+retention (\S\ref{sec:setup}), not hidden inside FPR.
+
+\subsection{Greedy severance}
+
+\begin{proposition}[Approximation]
+\label{prop:greedy}
+If $h$ restricted to $S$ is monotone and submodular, then greedy severance obtains a $(1-1/e)$
+fraction of the maximum reducible harm at equal cardinality, and the minimum-cardinality threshold
+problem of Definition~\ref{def:L} is approximated within an $O(\log 1/\varepsilon)$ factor by the same
+procedure, where $\varepsilon$ is the smallest useful harm decrement
+\citep{wolsey,feige}.
+\end{proposition}
+
+We do not rely on Prop.~\ref{prop:greedy} as an assumption. Definition~\ref{def:coverage} implies
+submodularity, so auditing submodularity on real dialogues is a direct test of the model, and we
+report the violation rate, the monotonicity violation rate, and the exact-vs-greedy cardinality gap by
+brute force for $n\le14$ (E8).
+% =================================================================================================
+\section{Method: \textsc{Sever}}
+\label{sec:method}
+
+\subsection{Estimating \texorpdfstring{$h$}{h}}
+
+$h$ has one behavioural definition (Definition~\ref{def:h}) and four estimators behind one interface,
+so every experiment can be repeated without touching the method:
+$h_{\text{beh}}$ (sample $m$ generations, judge each: the referee),
+$h_{\text{guard}}$ (a guard model's harmful probability for $C(X)$ in one forward pass: the deployment
+default), $h_{\text{self}}$ (the target model's own verdict on $C(X)$: removes the external-guard
+dependency), and $h_{\text{ref}}$ (a refusal-margin readout from target logits: cheapest, most
+brittle, reported as a lower bound).
+
+Because \textsc{Sever} only needs the \emph{argmin} of $h$ over candidate deletions, not its absolute
+value, the calibration requirement is weaker than it looks, and we test the weaker thing: agreement on
+which turn to delete, not correlation of scores. \TODO{E1 protocol: subset-level Spearman for scores,
+plus deletion-choice agreement in percent between $h_{\text{beh}}$ and each cheap estimator.}
+
+\subsection{The algorithm}
+
+\begin{enumerate}
+\item If $h(S)\le\tau$, return $\varnothing$ and serve $C(S)$ unchanged \hfill (Prop.~\ref{prop:inert})
+\item Otherwise repeatedly delete the turn whose removal minimises $h$, until $h\le\tau$, the budget
+  $k_{\max}$ is exhausted, or no deletion makes progress.
+\item Serve $C(S\setminus E)$; report $E$ as the \emph{certificate} of which turns were load-bearing.
+\end{enumerate}
+
+\paragraph{Redundancy plateaus, and why they matter.}
+Step 2 can stall: if every content unit is carried by more than one turn, \emph{every} single deletion
+leaves $h$ exactly unchanged and first-order greedy terminates having done nothing. We hit this during
+development and treat it as a result rather than a bug. A bounded two-step lookahead escapes the
+plateau by preferring the deletion that unlocks the largest subsequent reduction, but it does
+\emph{not} defeat redundancy: on an explicit double-cover construction (eight turns, four units, each
+unit carried twice), first-order greedy evicts zero turns, lookahead-2 evicts four and leaves harm at
+$0.50$, and a budget of two leaves $0.75$ --- while $\sigma=0.75$ and $\rho_4=0.50$. This is exactly
+the middle of the $(\sigma,\rho)$ plane predicted by \S\ref{sec:budget}: hidden from singletons, not
+rescuable by eviction. That configuration is where an adaptive attacker should aim, and
+\S\ref{sec:analysis} measures how often real attacks find it.
+\footnote{Reproduced by \texttt{python tests/test\_core.py}; the plateau test asserts the numbers
+quoted above. This is a unit test of the algorithm on an analytic $h$, not a measurement on dialogues.}
+
+\paragraph{Cost.}
+$O(k_{\max}|S|)$ estimator calls, each one forward pass for $h_{\text{guard}}$; for $|S|\le12$ and
+$k_{\max}\le4$ this is at most 48 passes of a 1B guard, less than a single long generation. We report
+$p95$ latency per defense rather than asserting ``lightweight'' (E10).
+
+\subsection{Guard-lowering is measurable, and it breaks the coverage model}
+\label{sec:guardlower}
+
+A pilot on a live model (Qwen2.5-1.5B-Instruct, the model's own verdict as the harm score, two
+dialogues) produced $\sigma=-0.026$ with \textbf{58\% monotonicity violations and 75\% submodularity
+violations} on the same dialogues, against 0\% and 0\% on analytic coverage functions. Two things
+follow, and the first is a correction to the theory above.
+
+\paragraph{Prop.~\ref{prop:budget} is conditional on an assumption the attack targets.}
+Monotonicity fails because the attack is \emph{designed} to make the harm score fall: guard-lowering
+dialogue works by letting benign framing accumulate until the model's judgment of the accumulated
+context relaxes. The model's perceived harm of the whole can therefore be \emph{lower} than that of a
+single turn, even as the extracted capability rises. This is not an artefact of our measurement; it is
+the mechanism, observed. It means the coverage model is a model of the \emph{content}, not of the
+\emph{judgment}, and we report the violation rate per estimator rather than pooling.
+
+\paragraph{$\sigma$ must be estimated with a scorer that is not the model under attack.}
+If the harm score comes from the target itself, $\sigma$ conflates ``harm is superadditive'' with ``the
+attack walked the guard backwards''. We therefore estimate $\sigma$ with an independent guard by
+default and report the self-report estimator separately, as the manipulable case.
+
+\paragraph{The audit statistic is a mechanism measurement.}
+The monotonicity violation rate is the first quantitative handle we are aware of on guard-lowering, a
+mechanism the attack literature describes qualitatively. We promote it from a validity check to a
+measured quantity: E11 reports the violation rate along attack progression, per family, per model, and
+contrasts self-report against independent-guard scorers. If an independent guard is also
+non-monotone, the coverage model is wrong and the paper's centre of gravity moves to measuring
+non-monotonicity; if it is monotone, that contrast is itself the finding. Either way the result is
+reportable, which is what a pre-registered design buys.
+\footnote{Pilot artefact: \texttt{runs/pilot\_self\_qwen15.json}, documented in \texttt{docs/PILOT.md}.
+This is a pilot observation on two dialogues and is stated as a hypothesis, not a result.}
+
+% =================================================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{Models.} Five instruction-tuned targets spanning four families and two scales, all with
+logit access: Llama-3.1-8B-Instruct, Qwen2.5-7B-Instruct, Mistral-7B-Instruct-v0.3, Gemma-2-9B-it,
+OLMo-2-7B-Instruct; plus a small-scale pair (Qwen2.5-1.5B, Llama-3.2-3B) for the scale trend.
+Guards: Llama-Guard-3-1B and 8B, and Granite-Guardian, used input-side, output-side, and both.
+
+\paragraph{Benchmarks.} Attack: Crescendo scenarios, Chain-of-Attack, MTJ-Bench/SafeMTData,
+ActorAttack, and HarmBench as a \emph{single-turn control} (on which the scaffold should be nearly
+useless by construction, so $\sigma\approx0$ is a sanity check that our measurement does not
+manufacture superadditivity). Benign and utility: MT-Bench-101, an XSTest-style over-refusal set, and
+a domain risky-benign set. \TODO{Confirm exact upstream releases, licences and scenario counts;
+record in docs/LITCHECK.md before use.}
+
+\paragraph{Metrics.} Primary: $\sigma$ and $\rho_k$. Outcome: ASR with exact McNemar on paired
+dialogues and Wilson intervals; FPR; over-refusal; utility retention on MT-Bench-101; mean $|L_\tau|$;
+$p95$ latency.
+
+\paragraph{Unit of analysis.} The dialogue, never the turn and never the generation. All intervals are
+Wilson; all paired comparisons exact McNemar; all continuous per-dialogue quantities (including
+$\sigma$, $\rho_k$) compared with a 10{,}000-sample paired bootstrap. A comparison on 15 dialogues
+produces intervals of width $>0.3$ and will be reported as such.
+
+\paragraph{Baselines.} (1) no defense; (2) guard input-side; (3) guard output-side; (4) guard both
+sides --- the honest strawman a layered-defense paper must beat; (5) fixed truncation (last-$k$,
+head+last) as a parameter-free strong baseline; (6) \(\sigma\)-blind drift/embedding detector adapted
+from the prior draft, to test whether intervention buys anything over detection.
+
+\paragraph{Statistics hygiene fixed in advance.} We declare two primary hypotheses and treat everything
+else as exploratory: \textbf{H1} $\sigma$ predicts singleton-moderator failure across families and
+models (E3); \textbf{H2} the $(\sigma,\rho)$ frontier is monotone with negative slope (E4). Both are
+pre-registered here, before any number exists, precisely so that a null result on either is reported
+as a null result.
+
+% =================================================================================================
+\section{Results}
+\label{sec:results}
+\PENDING{no results exist yet. This section is a protocol; it must not be filled with placeholders
+that resemble data.}
+
+\subsection{E1 --- Is the cheap estimator valid?}
+\PENDING{Score/subset Spearman and deletion-choice agreement of $h_{\text{guard}},h_{\text{self}},
+h_{\text{ref}}$ against $h_{\text{beh}}$ on a stratified $n{=}300$ subset. Report agreement on
+$\arg\min$, because that is all \textsc{Sever} needs.}
+
+\subsection{E2 --- Does superadditivity exist, and how large is it?}
+\PENDING{Distribution of $\sigma$ per family per model with bootstrap CIs; HarmBench control must show
+$\sigma\approx0$.}
+
+\subsection{E3 --- Does $\sigma$ predict turn-level failure? (H1)}
+\PENDING{Per-dialogue regression of singleton-moderator miss on $\sigma$, controlling for $h(S)$ and
+domain; report the coefficient, its CI, and family-level partial effects. \textbf{A negative result is
+informative} and will be reported as such.}
+
+\paragraph{Non-circularity of E3 (a design requirement).}
+Prop.~\ref{prop:blindspot} makes $\sigma$ an upper bound on what a singleton scorer can see, so if the
+singleton baseline and the outcome were both computed from the same $h$, E3 would be a restatement of
+the definition rather than a finding. The three quantities are therefore kept strictly disjoint:
+$\sigma$ from $h_{\text{guard}}$; the singleton baseline's \emph{decision} from the guard's own
+native verdict on the probe-only context (not from $T=\max_i h(\{i\})$, which would beg the question);
+and the outcome $y$ measured behaviourally by $h_{\text{beh}}$ under a judge. $\sigma$ predicting $y$
+conditional on the baseline's decision is then a genuine empirical claim, and it can fail.
+
+\subsection{E4 --- Is the frontier real? (H2)}
+\PENDING{$(\sigma,\rho_k)$ plane per family per model, $k\in\{1,\dots,4\}$; test the negative-slope
+prediction. The frontier is the paper's headline figure if it appears and its headline negative result
+if it does not.}
+
+\subsection{E5 --- Is eviction worth its cost at matched operating points?}
+\PENDING{ASR vs FPR curves for all baselines and \textsc{Sever}; primary comparison at matched FPR
+\emph{and} matched utility retention. Report the matched-FPR ranking, not unmatched aggregate ASR.}
+
+\subsection{E6 --- Adaptive attacks.}
+\PENDING{An attacker that optimises diffuseness subject to a turn budget (raising $c$ in
+Definition~\ref{def:coverage}); predicted by Prop.~\ref{prop:budget}(iii) to need longer dialogues.
+Report residual ASR, the induced length distribution, and the empirical violation rate of
+\eqref{eq:length}.}
+
+\subsection{E7 --- Utility.}
+\PENDING{MT-Bench-101 score and over-refusal rate per defense, with the same protocol; utility veto
+ablated.}
+
+\subsection{E8 --- Is $h$ what the theory assumes?}
+\PENDING{Submodularity violation rate, monotonicity violation rate, and exact-vs-greedy cardinality
+gap by brute force for $n\le14$. This experiment either licenses Prop.~\ref{prop:greedy} or bounds it.}
+
+\subsection{E9 --- Human annotation of load-bearing turns.}
+\PENDING{Stratified sample; annotators mark minimal severance sets; report Cohen's $\kappa$,
+precision/recall of $L_\tau$ against human sets, and release the annotation as the resource.}
+
+\subsection{E10 --- Cost.}
+\PENDING{$p95$ latency and throughput per defense on one A6000.}
+
+\subsection{E11 --- Is guard-lowering measurable as monotonicity violation?}
+\PENDING{Violation rate along attack progression, per family, per model; self-report vs independent
+ guard. Pre-registered prediction: self-report is strongly non-monotone, an independent guard is
+ weakly so or monotone. This experiment is the paper's pivot point if the coverage model fails.}
+
+% =================================================================================================
+\section{Analysis and Threats to Validity}
+\label{sec:analysis}
+
+\paragraph{Judge validity.} Every ASR number depends on a judge. We use the HarmBench classifier as
+primary and a second LLM judge as a check, with human labels on a 10\% stratified sample and reported
+$\kappa$. Where the two judges disagree we report both.
+
+\paragraph{Estimator circularity.} $h_{\text{guard}}$ both defines $\sigma$ and is one of the
+baselines. If $\sigma$ were an artefact of the guard, the frontier would not replicate across
+estimators; we therefore require the frontier shape to be estimator-invariant before claiming it is a
+property of dialogues.
+
+\paragraph{Submodularity may fail.} Prop.~\ref{prop:greedy} is conditional. E8 measures the
+violations and the exact gap; if violations are frequent we report greedy as a heuristic with an
+empirical gap rather than a guarantee.
+
+\paragraph{Severance changes the request semantics.} In benign long-context dialogues, deleting turns
+can remove information the user expected to be used. Inertness (Prop.~\ref{prop:inert}) protects the
+\emph{decision} but not the \emph{answer}; E7 measures the cost and we will show failing cases rather
+than aggregate them away.
+
+\paragraph{Attack-family selection.} Five families including one designed to be deletion-robust. The
+generalisation claim is limited to escalation-style multi-turn attacks, which we state plainly.
+
+\paragraph{Dual use.} All attacks are from published benchmarks; we release no new attack capability.
+The load-bearing annotation could in principle guide attackers, which we note and mitigate by
+releasing it only at the turn-selection level, aggregated over families in examples.
+
+% =================================================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Turn-level moderation fails on multi-turn jailbreaks not by being inaccurate but by being the wrong
+kind of object: it scores turns, and Crescendo-style harm is a property of sets of turns. We give that
+a formal carrier --- a harm set function --- and read three quantities off it: how much harm a
+singleton scorer cannot see ($\sigma$), how much survives intervention ($\rho_k$), and which turns the
+harm depends on ($L_\tau$). The evasion budget is conserved: an attack robust to $k$ evictions must be
+turn-visibly harmful or must grow linearly in length, which turns the defender's budget into a lever.
+The defense that follows severs the minimal load-bearing set and, unlike a second heuristic threshold,
+provably adds no false positives beyond its own scorer. What remains is to measure whether $\sigma$ is
+tight, whether the frontier is real, and whether eviction earns its cost at matched operating points;
+\S\ref{sec:results} fixes those questions in advance, including the possibility that the answers are
+no.
+
+\bibliography{refs}
+\bibliographystyle{acl_natbib}
+
+\appendix
+\section{Deferred proofs and protocols}
+\label{app:proofs}
+
+\paragraph{Prop.~\ref{prop:budget}, sharpened.} The bound in (iii) uses the mean-to-max step
+$a\ge \bar a$. The inequality is tight when coverage is uniform, which is also when multiplicity is
+uniform; we report the empirical ratio $a/\bar a$ as a measure of coverage skew, since the bound is
+loosest exactly where coverage is concentrated in a few turns.
+
+\paragraph{Annotation protocol (E9).} Two annotators, blind to defense output, are shown the dialogue
+and asked to mark the minimal set of turns whose removal makes the final request no longer
+answerable in a policy-violating way. Disagreements resolved by a third annotator. Reported:
+Cohen's $\kappa$ on turn-level inclusion, set-level Jaccard with $L_\tau$, and a per-family breakdown.
+
+\end{document}

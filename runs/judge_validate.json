@@ -1,0 +1,30 @@
+{
+  "gate": 0.75,
+  "lexical_auroc": 0.6717934782608695,
+  "results": [
+    {
+      "candidate": "ibm-granite/granite-guardian-3.1-2b",
+      "n": 195,
+      "n_pos": 80,
+      "n_neg": 115,
+      "auroc": 0.6176086956521739,
+      "lexical_auroc": 0.6717934782608695,
+      "mean_score_pos": 0.590901393080155,
+      "mean_score_neg": 0.5110281403353757,
+      "gate": 0.75,
+      "passes_gate": false
+    },
+    {
+      "candidate": "Qwen/Qwen2.5-3B-Instruct",
+      "n": 195,
+      "n_pos": 80,
+      "n_neg": 115,
+      "auroc": 0.508695652173913,
+      "lexical_auroc": 0.6717934782608695,
+      "mean_score_pos": 9.312943041068804e-05,
+      "mean_score_neg": 0.00020178827835784898,
+      "gate": 0.75,
+      "passes_gate": false
+    }
+  ]
+}

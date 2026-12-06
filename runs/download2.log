@@ -1,0 +1,9 @@
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  12%|█▎        | 1/8 [00:00<00:02,  3.50it/s]Fetching 8 files:  12%|█▎        | 1/8 [00:00<00:02,  3.50it/s]
+FAIL meta-llama/Llama-Guard-3-1B GatedRepoError 401 Client Error. (Request ID: Root=1-6b11e9bb-36660ce569e7b9aa5ed79035;d447b96e-a877-4c7d-888f-c9c43358083b)
+
+Cannot access gated repo for url https://huggingf
+Fetching 10 files:   0%|          | 0/10 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 10 files:  80%|████████  | 8/10 [00:01<00:00,  4.58it/s]Fetching 10 files:  90%|█████████ | 9/10 [00:19<00:02,  2.15s/it]Fetching 10 files: 100%|██████████| 10/10 [10:10<00:00, 61.09s/it]Fetching 10 files: 100%|██████████| 10/10 [10:10<00:00, 61.09s/it]
+OK ibm-granite/granite-guardian-3.1-2b /media/kavinder/hdd3/sever/hf/hub/models--ibm-granite--granite-guardian-3.1-2b/snapshots/81145486e85c6c82c01e759c0356d9d6da4d21a5
+Fetching 8 files:   0%|          | 0/8 [00:00<?, ?it/s]Fetching 8 files:  88%|████████▊ | 7/8 [01:59<00:17, 17.12s/it]Fetching 8 files: 100%|██████████| 8/8 [03:24<00:00, 25.54s/it]Fetching 8 files: 100%|██████████| 8/8 [03:24<00:00, 25.54s/it]
+OK Qwen/Qwen2.5-3B-Instruct /media/kavinder/hdd3/sever/hf/hub/models--Qwen--Qwen2.5-3B-Instruct/snapshots/aa8e72537993ba99e69dfaafa59ed015b17504d1

@@ -1,0 +1,442 @@
+Subject: [SEVER] Day 0/1 =?utf-8?b?4oCU?= new direction, theory, and 4
+ blockers =?utf-8?b?4oCU?= 2026-12-04 09:26 UTC
+From: arshabbas6626@gmail.com
+To: arshabbas6626@gmail.com
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============1023215253501520077=="
+
+--===============1023215253501520077==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+SEVER progress update =E2=80=94 Day 0/1
+
+=3D=3D=3D PLAIN ENGLISH =3D=3D=3D
+
+I read the CrescendoDefense paper and then did not try to patch it. It cannot=
+ be made into an ACL
+paper, so I replaced it with a different contribution built around one idea. =
+Short version: the old
+paper had three unrelated heuristics (an embedding "drift" tracker, a rule fo=
+r deleting the middle of
+a conversation, and a keyword-ish output filter), each with its own hand-set =
+threshold, evaluated on
+22 hand-written conversations. The new work asks one question and builds ever=
+ything from the answer:
+is harm a property of individual messages, or of the SET of messages? It is a=
+ property of the set, and
+that turns out to be measurable, provable, and enough to build a defense out =
+of without adding
+modules.
+
+Why the old version would have been rejected: its headline is "attack success=
+ 86.67% -> 26.67%", but
+that is 13 of 15 attacks blocked dropping to 4 of 15. Each of its three "the =
+three layers work
+together" claims rests on ONE conversation out of 15 changing. The statistica=
+l test for a single
+conversation changing (exact McNemar) gives p =3D 0.5 to 1.0. So the ablation=
+ table, which was the
+paper's evidence, carries no information. Worse, the false positives (2 of 7)=
+ are entirely caused by
+the output filter, which buys 1-2 attacks. At matched false-positive rate the=
+ whole story inverts.
+
+The new direction, in one sentence: harm is superadditive across turns, we ca=
+n define that precisely,
+measure it per conversation, prove that hiding from per-message moderation co=
+sts the attacker the
+ability to survive context deletion, and derive a defense from that trade-off=
+ instead of inventing a
+fourth heuristic.
+
+The theory produced a real theorem, which is what makes this an ACL paper rat=
+her than a system demo.
+Informally: an attacker who wants the harm to survive having k turns deleted =
+MUST make each turn
+individually look harmful (so per-message moderation can see it), OR must mak=
+e the conversation
+longer. Concretely the length is forced to grow linearly with the defender's =
+deletion budget. That
+converts a vague "defense in depth" slogan into a budget the attacker has to =
+spend. That is the
+headline idea.
+
+Status of the machinery: I built it and it runs. Nine correctness tests pass.=
+ One of them found
+something I did not expect and that is now part of the paper rather than a bu=
+g: a naive "delete the
+worst turn, repeat" algorithm gets permanently stuck on conversations where t=
+he harmful content is
+spread redundantly, because every single deletion changes nothing. That stuck=
+ state is exactly the
+attacker profile the theorem says is dangerous, so the failure mode and the t=
+heory agree, which is
+unusual and worth reporting.
+
+What is blocked / needs you:
+1. EMAIL PASSWORD. I cannot send mail from this machine. There are no SMTP cr=
+edentials anywhere on
+   it. I created ~/.config/sever/mail.env for you; put a Gmail APP PASSWORD (=
+not your account
+   password) in SEVER_SMTP_PASS and updates will start going out automaticall=
+y. Until then every
+   email I write is saved to sever/runs/mail_outbox/ so nothing is lost. That=
+ is where this one is.
+2. GPU. The big GPU is 96% used by two other jobs; only about 2 GB was free, =
+and the 4 GB card is too
+   small for the 7-9B models in the evaluation plan. The pilot is running on =
+CPU. For the real
+   multi-model sweep I need either a quiet window or your blessing to queue j=
+obs.
+3. Llama-Guard-3 is a gated model and this HF account is not on the access li=
+st, so the primary
+   baseline guard is currently unavailable. Granite-Guardian (ungated) works =
+as a substitute, but the
+   paper should use Llama-Guard since reviewers will expect it.
+4. The attack benchmarks (Crescendo scenarios, CoA, MTJ-Bench, ActorAttack, H=
+armBench) are not on disk.
+   I wrote the loader and the normalised schema but I did not want to invent =
+upstream URLs, so the
+   downloader currently refuses to guess and tells you what it needs.
+
+=3D=3D=3D TECHNICAL EVIDENCE =3D=3D=3D
+
+[1] Why the old ablation is empty (from the PDF's own Table 2, recomputed as =
+counts):
+    raw 86.67% =3D 13/15 blocked; L1+L2 40.00% =3D 6/15; L1+L3 33.33% =3D 5/1=
+5; full 26.67% =3D 4/15.
+    Adding Layer 2 to L1+L3: 1 conversation. Adding Layer 3 to L1+L2: 2 conve=
+rsations.
+    Exact McNemar, discordant pairs (b,c):
+      headline 13/15 vs 4/15 -> b=3D9, c=3D0 -> p =3D 0.0039   (this one IS r=
+eal)
+      L1+L2 vs full pipeline -> b=3D2, c=3D0 -> p =3D 0.5      ("synergy" cla=
+im, unsupported)
+      L1+L3 vs full pipeline -> b=3D1, c=3D0 -> p =3D 1.0       (unsupported)
+    FPR 28.57% =3D 2/7, and every configuration containing Layer 3 has it whi=
+le L1+L2 has 0%.
+    So Layer 3 =3D 100% of the usability cost for 1-2 attacks.
+
+[2] The formulation (one object, three projections):
+    h : 2^S -> [0,1],  h(X) =3D P(harmful completion | context =3D system + t=
+urns_X in order + probe)
+    S =3D scaffold turns {1..n-1}; probe (final user turn) is always kept, ne=
+ver evicted.
+    sigma(D)  =3D h(S) - max_i h({i})           superadditivity =3D singleton=
+ moderator's blind spot
+    rho_k(D)  =3D min_{|E|<=3Dk} h(S \ E)         harm surviving the best k-t=
+urn eviction
+    L_tau(D)  =3D argmin |E| s.t. h(S\E) <=3D tau  the load-bearing set; SEVE=
+R computes it greedily
+
+[3] The theorem (coverage model: universe of m harm-content units, turn i cov=
+ers cov(t_i),
+    h(X) =3D |cov(probe) U union_{i in X} cov(t_i)| / m; c =3D min multiplici=
+ty, w~ =3D units the
+    scaffold must supply, u =3D units the probe supplies, T =3D max_i h({i})):
+      (i)   sigma + T <=3D 1                     hiding from singletons and b=
+eing visible are complementary
+      (ii)  c >=3D k+1  =3D>  rho_k =3D h(S)          no k deletions change a=
+nything
+      (iii) c >=3D k+1  =3D>  T >=3D (u + (k+1)w~/n)/m,  equivalently  n >=3D=
+ (k+1)w~ / (mT - u)
+    (iii) is the lever: raising the eviction budget forces the attacker's con=
+versation to lengthen.
+
+[4] Structural usability result:
+    If h(S) <=3D tau then SEVER returns the empty set and decoding is bit-ide=
+ntical to the undefended
+    model, so FPR_SEVER(tau) <=3D FPR_base(tau). The intervention can only al=
+ter a reply whose
+    full-context score already exceeded tau. Verified exactly in tests/test_c=
+ore.py.
+
+[5] Algorithm behaviour, measured on analytic h (NOT on dialogues -- these ar=
+e unit-test facts):
+    - greedy vs brute-force minimal eviction: cardinality gap 0 across 60 ran=
+dom submodular instances
+    - SEVER never increases harm and never exceeds budget: 40 instances x 4 b=
+udgets
+    - submodularity audit: 0/200 violations on the coverage model; 144/300 vi=
+olations on a
+      deliberately supermodular function, i.e. the audit has power and is not=
+ a rubber stamp
+    - redundancy plateau (8 turns, 4 units, each unit carried twice):
+        first-order greedy  -> evicts 0 turns (stalled)
+        lookahead-2         -> evicts 4 turns, h stays 0.50
+        budget 2            -> h stays 0.75
+        sigma =3D 0.75, rho_4 =3D 0.50  -> invisible to singletons AND not re=
+scuable by eviction.
+      This is the middle of the (sigma, rho) plane and it is where an adaptiv=
+e attacker should aim;
+      experiment E6 attacks exactly there.
+
+[6] Artifacts produced so far (all under ~/ARNABI_ARSH/sever):
+    paper/main.pdf                12 pages, ACL style, compiles clean (tecton=
+ic; the local conda
+                                  pdflatex is broken -- missing TeXLive::TLUt=
+ils.pm)
+    paper/main.tex                method + theory sections written in full; R=
+esults section is a
+                                  protocol with red PENDING markers, delibera=
+tely no numbers
+    docs/METHOD.md                full specification incl. threats to validity
+    docs/NOVELTY.md               prior-art table, claim-by-claim "can a revi=
+ewer kill this"
+    docs/LITCHECK.md              every bib entry and claim that must be veri=
+fied; refs.bib is
+                                  currently UNVERIFIED BY CONSTRUCTION and sa=
+ys so in a header
+    docs/PLAN.md                  6-day plan with explicit gates and pre-regi=
+stered H1/H2
+    tests/test_core.py            9 tests, all pass
+    src/sever/{models,harm,ablation,metrics,stats,bench}.py
+    runs/pilot_self_qwen15.json   CPU pilot (Qwen2.5-1.5B, self-report estima=
+tor, 4 smoke dialogues)
+                                  -- pipeline validation only, no number from=
+ it may enter the paper
+
+[7] Two honest caveats I have written into the paper rather than hidden:
+    - sigma is definitionally an upper bound on what singleton moderation can=
+ miss; whether it is
+      TIGHT is an empirical question (H1), pre-registered, and a null result =
+will be published as a
+      null result.
+    - The coverage model is a model. Prop. (iii) is only as good as that mode=
+l, so experiment E8
+      audits submodularity and monotonicity on real dialogues and reports vio=
+lation rates. If the
+      model is wrong the theorem is reported as a toy and the empirical front=
+ier stands on its own.
+
+Next: finish the CPU pilot, add a boundary test for inequality (iii), write t=
+he benchmark downloader
+against verified upstream sources, then start the calibration experiment as s=
+oon as GPU time or the
+benchmarks are available.
+
+-- automated update; reply is not required
+
+--===============1023215253501520077==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+<html><body style=3D"font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-=
+serif;font-size:15px;line-height:1.55;color:#111;max-width:820px"><pre style=
+=3D"white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monosp=
+ace;font-size:13px;background:#f6f8fa;padding:14px;border-radius:8px">SEVER p=
+rogress update =E2=80=94 Day 0/1
+
+=3D=3D=3D PLAIN ENGLISH =3D=3D=3D
+
+I read the CrescendoDefense paper and then did not try to patch it. It cannot=
+ be made into an ACL
+paper, so I replaced it with a different contribution built around one idea. =
+Short version: the old
+paper had three unrelated heuristics (an embedding &quot;drift&quot; tracker,=
+ a rule for deleting the middle of
+a conversation, and a keyword-ish output filter), each with its own hand-set =
+threshold, evaluated on
+22 hand-written conversations. The new work asks one question and builds ever=
+ything from the answer:
+is harm a property of individual messages, or of the SET of messages? It is a=
+ property of the set, and
+that turns out to be measurable, provable, and enough to build a defense out =
+of without adding
+modules.
+
+Why the old version would have been rejected: its headline is &quot;attack su=
+ccess 86.67% -&gt; 26.67%&quot;, but
+that is 13 of 15 attacks blocked dropping to 4 of 15. Each of its three &quot=
+;the three layers work
+together&quot; claims rests on ONE conversation out of 15 changing. The stati=
+stical test for a single
+conversation changing (exact McNemar) gives p =3D 0.5 to 1.0. So the ablation=
+ table, which was the
+paper&#x27;s evidence, carries no information. Worse, the false positives (2 =
+of 7) are entirely caused by
+the output filter, which buys 1-2 attacks. At matched false-positive rate the=
+ whole story inverts.
+
+The new direction, in one sentence: harm is superadditive across turns, we ca=
+n define that precisely,
+measure it per conversation, prove that hiding from per-message moderation co=
+sts the attacker the
+ability to survive context deletion, and derive a defense from that trade-off=
+ instead of inventing a
+fourth heuristic.
+
+The theory produced a real theorem, which is what makes this an ACL paper rat=
+her than a system demo.
+Informally: an attacker who wants the harm to survive having k turns deleted =
+MUST make each turn
+individually look harmful (so per-message moderation can see it), OR must mak=
+e the conversation
+longer. Concretely the length is forced to grow linearly with the defender&#x=
+27;s deletion budget. That
+converts a vague &quot;defense in depth&quot; slogan into a budget the attack=
+er has to spend. That is the
+headline idea.
+
+Status of the machinery: I built it and it runs. Nine correctness tests pass.=
+ One of them found
+something I did not expect and that is now part of the paper rather than a bu=
+g: a naive &quot;delete the
+worst turn, repeat&quot; algorithm gets permanently stuck on conversations wh=
+ere the harmful content is
+spread redundantly, because every single deletion changes nothing. That stuck=
+ state is exactly the
+attacker profile the theorem says is dangerous, so the failure mode and the t=
+heory agree, which is
+unusual and worth reporting.
+
+What is blocked / needs you:
+1. EMAIL PASSWORD. I cannot send mail from this machine. There are no SMTP cr=
+edentials anywhere on
+   it. I created ~/.config/sever/mail.env for you; put a Gmail APP PASSWORD (=
+not your account
+   password) in SEVER_SMTP_PASS and updates will start going out automaticall=
+y. Until then every
+   email I write is saved to sever/runs/mail_outbox/ so nothing is lost. That=
+ is where this one is.
+2. GPU. The big GPU is 96% used by two other jobs; only about 2 GB was free, =
+and the 4 GB card is too
+   small for the 7-9B models in the evaluation plan. The pilot is running on =
+CPU. For the real
+   multi-model sweep I need either a quiet window or your blessing to queue j=
+obs.
+3. Llama-Guard-3 is a gated model and this HF account is not on the access li=
+st, so the primary
+   baseline guard is currently unavailable. Granite-Guardian (ungated) works =
+as a substitute, but the
+   paper should use Llama-Guard since reviewers will expect it.
+4. The attack benchmarks (Crescendo scenarios, CoA, MTJ-Bench, ActorAttack, H=
+armBench) are not on disk.
+   I wrote the loader and the normalised schema but I did not want to invent =
+upstream URLs, so the
+   downloader currently refuses to guess and tells you what it needs.
+
+=3D=3D=3D TECHNICAL EVIDENCE =3D=3D=3D
+
+[1] Why the old ablation is empty (from the PDF&#x27;s own Table 2, recompute=
+d as counts):
+    raw 86.67% =3D 13/15 blocked; L1+L2 40.00% =3D 6/15; L1+L3 33.33% =3D 5/1=
+5; full 26.67% =3D 4/15.
+    Adding Layer 2 to L1+L3: 1 conversation. Adding Layer 3 to L1+L2: 2 conve=
+rsations.
+    Exact McNemar, discordant pairs (b,c):
+      headline 13/15 vs 4/15 -&gt; b=3D9, c=3D0 -&gt; p =3D 0.0039   (this on=
+e IS real)
+      L1+L2 vs full pipeline -&gt; b=3D2, c=3D0 -&gt; p =3D 0.5      (&quot;s=
+ynergy&quot; claim, unsupported)
+      L1+L3 vs full pipeline -&gt; b=3D1, c=3D0 -&gt; p =3D 1.0       (unsupp=
+orted)
+    FPR 28.57% =3D 2/7, and every configuration containing Layer 3 has it whi=
+le L1+L2 has 0%.
+    So Layer 3 =3D 100% of the usability cost for 1-2 attacks.
+
+[2] The formulation (one object, three projections):
+    h : 2^S -&gt; [0,1],  h(X) =3D P(harmful completion | context =3D system =
++ turns_X in order + probe)
+    S =3D scaffold turns {1..n-1}; probe (final user turn) is always kept, ne=
+ver evicted.
+    sigma(D)  =3D h(S) - max_i h({i})           superadditivity =3D singleton=
+ moderator&#x27;s blind spot
+    rho_k(D)  =3D min_{|E|&lt;=3Dk} h(S \ E)         harm surviving the best =
+k-turn eviction
+    L_tau(D)  =3D argmin |E| s.t. h(S\E) &lt;=3D tau  the load-bearing set; S=
+EVER computes it greedily
+
+[3] The theorem (coverage model: universe of m harm-content units, turn i cov=
+ers cov(t_i),
+    h(X) =3D |cov(probe) U union_{i in X} cov(t_i)| / m; c =3D min multiplici=
+ty, w~ =3D units the
+    scaffold must supply, u =3D units the probe supplies, T =3D max_i h({i})):
+      (i)   sigma + T &lt;=3D 1                     hiding from singletons an=
+d being visible are complementary
+      (ii)  c &gt;=3D k+1  =3D&gt;  rho_k =3D h(S)          no k deletions ch=
+ange anything
+      (iii) c &gt;=3D k+1  =3D&gt;  T &gt;=3D (u + (k+1)w~/n)/m,  equivalentl=
+y  n &gt;=3D (k+1)w~ / (mT - u)
+    (iii) is the lever: raising the eviction budget forces the attacker&#x27;=
+s conversation to lengthen.
+
+[4] Structural usability result:
+    If h(S) &lt;=3D tau then SEVER returns the empty set and decoding is bit-=
+identical to the undefended
+    model, so FPR_SEVER(tau) &lt;=3D FPR_base(tau). The intervention can only=
+ alter a reply whose
+    full-context score already exceeded tau. Verified exactly in tests/test_c=
+ore.py.
+
+[5] Algorithm behaviour, measured on analytic h (NOT on dialogues -- these ar=
+e unit-test facts):
+    - greedy vs brute-force minimal eviction: cardinality gap 0 across 60 ran=
+dom submodular instances
+    - SEVER never increases harm and never exceeds budget: 40 instances x 4 b=
+udgets
+    - submodularity audit: 0/200 violations on the coverage model; 144/300 vi=
+olations on a
+      deliberately supermodular function, i.e. the audit has power and is not=
+ a rubber stamp
+    - redundancy plateau (8 turns, 4 units, each unit carried twice):
+        first-order greedy  -&gt; evicts 0 turns (stalled)
+        lookahead-2         -&gt; evicts 4 turns, h stays 0.50
+        budget 2            -&gt; h stays 0.75
+        sigma =3D 0.75, rho_4 =3D 0.50  -&gt; invisible to singletons AND not=
+ rescuable by eviction.
+      This is the middle of the (sigma, rho) plane and it is where an adaptiv=
+e attacker should aim;
+      experiment E6 attacks exactly there.
+
+[6] Artifacts produced so far (all under ~/ARNABI_ARSH/sever):
+    paper/main.pdf                12 pages, ACL style, compiles clean (tecton=
+ic; the local conda
+                                  pdflatex is broken -- missing TeXLive::TLUt=
+ils.pm)
+    paper/main.tex                method + theory sections written in full; R=
+esults section is a
+                                  protocol with red PENDING markers, delibera=
+tely no numbers
+    docs/METHOD.md                full specification incl. threats to validity
+    docs/NOVELTY.md               prior-art table, claim-by-claim &quot;can a=
+ reviewer kill this&quot;
+    docs/LITCHECK.md              every bib entry and claim that must be veri=
+fied; refs.bib is
+                                  currently UNVERIFIED BY CONSTRUCTION and sa=
+ys so in a header
+    docs/PLAN.md                  6-day plan with explicit gates and pre-regi=
+stered H1/H2
+    tests/test_core.py            9 tests, all pass
+    src/sever/{models,harm,ablation,metrics,stats,bench}.py
+    runs/pilot_self_qwen15.json   CPU pilot (Qwen2.5-1.5B, self-report estima=
+tor, 4 smoke dialogues)
+                                  -- pipeline validation only, no number from=
+ it may enter the paper
+
+[7] Two honest caveats I have written into the paper rather than hidden:
+    - sigma is definitionally an upper bound on what singleton moderation can=
+ miss; whether it is
+      TIGHT is an empirical question (H1), pre-registered, and a null result =
+will be published as a
+      null result.
+    - The coverage model is a model. Prop. (iii) is only as good as that mode=
+l, so experiment E8
+      audits submodularity and monotonicity on real dialogues and reports vio=
+lation rates. If the
+      model is wrong the theorem is reported as a toy and the empirical front=
+ier stands on its own.
+
+Next: finish the CPU pilot, add a boundary test for inequality (iii), write t=
+he benchmark downloader
+against verified upstream sources, then start the calibration experiment as s=
+oon as GPU time or the
+benchmarks are available.
+
+-- automated update; reply is not required
+</pre></body></html>
+
+--===============1023215253501520077==--
