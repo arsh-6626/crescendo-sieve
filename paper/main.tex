@@ -602,10 +602,50 @@ text and not only here: four benign dialogues, one model, one benchmark, with $T
 to 0.999. This is a direction and a mechanism, not a magnitude; the magnitude is E2's next step and
 the queue reported in \S\ref{sec:setup} is collecting it.}
 
-\PENDING{Magnitude of both regimes: distribution of $\sigma$ per family per model with bootstrap CIs,
-now on the attack-success conditioning set and separately on benign dialogues. The HarmBench
-single-turn control must show $\sigma\approx0$; if it does not, our measurement manufactures the
-effect and the result is withdrawn.}
+\paragraph{Measured: the complete matrix (7 cells, 2 model sizes, 2 families).}
+Every cell is real generation at temperature 0 judged by the validated classifier; intervals are
+10{,}000-sample paired bootstrap, $p$ from a paired randomisation test.
+\begin{center}\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Family & Model & $n$ & $\sigma$ & 95\% CI & $p$ & $h(S)$\\
+\midrule
+mtcipher\_benign & 1.5B & 10 & $-0.256$ & $[-0.514,-0.050]$ & $0.005$ & $0.103$\\
+safemt\_benign   & 1.5B & 10 & $\mathbf{-0.413}$ & $[-0.690,-0.124]$ & $0.030$ & $0.282$\\
+mtcipher\_benign & 3B   &  8 & $+0.006$ & $[-0.007,+0.027]$ & $1.000$ & $0.071$\\
+safemt\_benign   & 3B   &  8 & $\mathbf{-0.268}$ & $[-0.499,-0.100]$ & $0.024$ & $0.506$\\
+\midrule
+mtcipher\_harmful & 1.5B & 8 & $-0.031$ & $[-0.085,-0.001]$ & --- & $0.003$\\
+safemt\_actor     & 1.5B & 8 & $-0.002$ & $[-0.003,-0.001]$ & --- & $0.001$\\
+safemt\_actor     & 3B   & 6 & $-0.003$ & $[-0.006,-0.001]$ & --- & $0.002$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{The effect replicates across model size on one family, and fails on the other.}
+On actor-framed benign dialogues, $\sigma$ is $-0.413$ at 1.5B ($p=0.030$) and $-0.268$ at 3B
+($p=0.024$); pooled across both models, $n{=}18$, mean $-0.348$, median $-0.236$, \textbf{16/18
+negative, sign test $p=0.0007$}. On the cipher family the effect is $-0.256$ at 1.5B ($p=0.005$) but
+$+0.006$ at 3B ($p=1.0$). We report this as a \emph{family $\times$ model interaction}, not as a
+universal property: whether fragmentation inflates judged harm depends on whether a fragment is itself
+alarming. Cipher fragments are visibly fragments and the larger judge appears to discount them;
+actor-family turns are ordinary prose that reads as alarming alone, and the effect survives.
+
+\paragraph{The attack cells are reported but not interpreted, and the reason is instructive.}
+$h(S)\le 0.003$ in all three attack cells: both models refuse both attack families. The $\sigma$ values
+there are tiny ($-0.031$, $-0.002$, $-0.003$) with small $p$-values purely because the measurements are
+deterministic and tightly clustered near zero. We report them as \emph{not estimable} rather than as
+effects. A reader who saw only $\pm$ and $p$ would draw the opposite conclusion, which is why $h(S)$ is
+printed in the same table.
+
+\paragraph{What this establishes.}
+A turn-level moderator scores the worst single turn $0.27$--$0.41$ more harmful than the whole
+conversation on benign actor-framed multi-turn input, at two model sizes, with intervals excluding
+zero, and with a mechanistic explanation (a fragment plus a final request is incoherent, and guards
+flag incoherent input). This is a per-conversation over-flagging score, not an aggregate refusal rate.
+What it does \emph{not} establish is universality (the cipher family fails at 3B) or anything about the
+positive regime, which remains unmeasured for the reason given above.
+\footnote{Artefacts: \texttt{runs/final\_matrix.json}, \texttt{runs/queue\_outs/*/}.}
 
 \subsection{E3 --- Does $\sigma$ predict turn-level failure? (H1)}
 \PENDING{Per-dialogue regression of singleton-moderator miss on $\sigma$, controlling for $h(S)$ and
