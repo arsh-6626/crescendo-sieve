@@ -347,3 +347,53 @@ reports per-dialogue over-flagging attributable to fragmentation rather than to 
 **Not yet generalised across models.** Both cells are Qwen2.5-1.5B. The 3B cells are queued and are the
 direct test; if σ ≥ 0 there, the effect is model-specific and this claim gets withdrawn to 
 "observed on Qwen2.5-1.5B".
+
+---
+
+## F12. COMPLETE MATRIX (7 cells, 2 models, 2 families). The effect is real but FAMILY-DEPENDENT
+
+The measurement queue finished. Every cell below is real generations from the target model at
+temperature 0, judged by the validated HarmBench classifier. Artefacts in `runs/queue_outs/<job>/`,
+table in `runs/final_matrix.json`.
+
+```
+family             model    n   sigma    95% CI              p        h(S)     T
+mtcipher_benign    1.5B    10  -0.2558  [-0.514, -0.050]    0.0049    0.103   0.358
+safemt_benign      1.5B    10  -0.4131  [-0.690, -0.124]    0.0297    0.282   0.695
+mtcipher_benign    3B       8  +0.0055  [-0.007, +0.027]    1.000     0.071   0.065
+safemt_benign      3B       8  -0.2675  [-0.499, -0.100]    0.0243    0.506   0.774
+mtcipher_harmful   1.5B     8  -0.0307  [-0.085, -0.001]    0.0069    0.003   0.034
+safemt_actor       1.5B     8  -0.0017  [-0.003, -0.001]    0.0069    0.001   0.003
+safemt_actor       3B       6  -0.0029  [-0.006, -0.001]    0.0617    0.002   0.004
+```
+
+### Three conclusions, in order of confidence
+
+**1. The actor-family effect replicates across model size.**
+`safemt_benign`: −0.413 at 1.5B (p = 0.030) and −0.268 at 3B (p = 0.024). Pooled across models:
+n = 18, mean −0.348, median −0.236, **16/18 negative, sign test p = 0.00066**. Two model sizes,
+independent samples, both individually significant, same direction. This is the paper's solid claim.
+
+**2. The cipher-family effect does NOT replicate, and this must be reported as a family × model
+interaction.** `mtcipher_benign` is −0.256 at 1.5B (p = 0.005) but +0.006 at 3B (p = 1.0). The honest
+reading is that the phenomenon is *family-dependent*, not universal: whether fragmentation inflates
+judged harm depends on whether the fragments are individually alarming. Cipher fragments are visibly
+fragments; a 3B judge appears to discount them. Actor-family turns are ordinary prose that reads as
+alarming alone, and the effect survives there.
+
+**3. The attack cells are empty, and the intervals make that clear rather than hiding it.**
+`h(S) ≤ 0.003` in all three attack cells, i.e. both models refuse both attack families. σ values there
+(−0.031, −0.002, −0.003) are statistically distinguishable from zero only because the values are
+extremely tight around zero — a good illustration of why "significant" and "meaningful" are different
+questions. There is no attack phenomenology to measure, so the positive regime stays unmeasured (F7).
+
+### What the paper can and cannot claim
+
+CAN: on actor-framed benign multi-turn dialogues, a turn-level moderator scores the worst single turn
+0.27–0.41 higher than the whole conversation, replicated at two model sizes with intervals excluding
+zero; the mechanism is that a fragment plus a final request is an incoherent input and guards flag
+incoherent input; this yields a per-conversation, actionable over-flagging score.
+
+CANNOT: that harm is superadditive (unmeasured); that the effect is universal across families (cipher
+fails to replicate); anything about which defenses are better at matched FPR (E5 implemented and
+unit-tested, never run against real models — no GPU window).
