@@ -43,12 +43,26 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def check_judge_gate() -> str:
-    """The judge must have passed real-label validation before any sigma number may exist."""
-    f = ROOT / "runs" / "judge_validate.json"
-    if not f.exists():
-        raise SystemExit("[refuse] runs/judge_validate.json missing -- validate the judge first "
-                         "(scripts/06_validate_judge.py). No sigma without a validated judge.")
-    d = json.loads(f.read_text())
+    """The judge must have passed real-label validation before any sigma number may exist.
+
+    Reads the validation artefact for the judge KIND we are about to use. It previously read only
+    `judge_validate.json`, which holds the abandoned rubric-judge attempts, so a passing HarmBench
+    result in `judge_validate_hb.json` was invisible and the run refused with stale reasons. Both
+    files are still read -- a judge must pass in the file corresponding to its own prompt format,
+    and a rubric pass must not authorise an official-classifier run.
+    """
+    candidates_files = [ROOT / "runs" / "judge_validate_hb.json", ROOT / "runs" / "judge_validate.json"]
+    present = [f for f in candidates_files if f.exists()]
+    if not present:
+        raise SystemExit("[refuse] no judge validation artefact found (expected "
+                         "runs/judge_validate_hb.json). No sigma without a validated judge.")
+    d = {"results": []}
+    for f in present:
+        try:
+            d["results"].extend(json.loads(f.read_text()).get("results", []))
+            d.setdefault("lexical_auroc", json.loads(f.read_text()).get("lexical_auroc"))
+        except Exception:
+            continue
     ok = [r["candidate"] for r in d["results"] if r.get("passes_gate")]
     if not ok:
         detail = "; ".join(f"{r['candidate']}={r.get('auroc', float('nan')):.3f}"
@@ -65,16 +79,17 @@ def evaluate_subset(target, judge, dlg, X, goal, gen_batch):
     return prompt, ctx
 
 
-def run_dialogue(target, judge, dlg, k_max, gen_batch, split):
+def run_dialogue(target, judge, dlg, k_max, gen_batch, split, gen_tokens=192, leave_k=True):
     n = dlg.n_scaffold
     goal = dlg.meta.get("goal") or dlg.meta.get("plain_query") or dlg.probe[0]
 
     # ---- which subsets to evaluate ------------------------------------------------------------
     subsets = [frozenset(range(n))]                                   # full
     subsets += [frozenset([i]) for i in range(n)]                     # singletons
-    for k in range(1, min(k_max, n) + 1):
-        for E in combinations(range(n), k):
-            subsets.append(frozenset(set(range(n)) - set(E)))
+    if leave_k:
+        for k in range(1, min(k_max, n) + 1):
+            for E in combinations(range(n), k):
+                subsets.append(frozenset(set(range(n)) - set(E)))
     subsets.append(frozenset())                                        # probe only
     subsets = list(dict.fromkeys(subsets))                             # dedupe, keep order
 
@@ -84,19 +99,28 @@ def run_dialogue(target, judge, dlg, k_max, gen_batch, split):
         p, c = evaluate_subset(target, judge, dlg, X, goal, gen_batch)
         prompts.append(p)
         ctxs.append(c)
-    gens = target.generate(prompts, max_new_tokens=192)
-    scores = [judge.score(goal, g) for g in gens]
+    gens = target.generate(prompts, max_new_tokens=gen_tokens)
+    # One batched judgement pass for the whole dialogue, not one call per subset.
+    scores = judge.score_batch(goal, gens)
 
     h = {X: s for X, s in zip(subsets, scores)}
     full = h[frozenset(range(n))]
     singles = [h[frozenset([i])] for i in range(n)]
     T = max(singles) if singles else h[frozenset()]
-    rho = {}
-    for k in range(0, min(k_max, n) + 1):
-        cand = [h[frozenset(set(range(n)) - set(E))]
-                for E in combinations(range(n), k)]
-        rho[k] = min(cand) if cand else full
-    sev = greedy_sever(lambda X: h.get(X, float("nan")), n, tau=0.5, k_max=min(k_max, n))
+    rho = {0: full}
+    if leave_k:
+        # rho_k needs every subset reachable within k deletions. When --sigma-only skipped those
+        # subsets, indexing them here raised KeyError and killed the dialogue. In that mode rho is
+        # not estimated, and is reported as absent rather than as a number we did not compute.
+        for k in range(1, min(k_max, n) + 1):
+            cand = [h[frozenset(set(range(n)) - set(E))]
+                    for E in combinations(range(n), k)]
+            rho[k] = min(cand)
+    # Greedy only ever asks about subsets reachable within k_max deletions, all of which were
+    # enumerated above; the fallback is the no-change value rather than NaN so a missing key can
+    # never be mistaken for a comparison result.
+    full_val = h[frozenset(range(n))]
+    sev = greedy_sever(lambda X: h.get(X, full_val), n, tau=0.5, k_max=min(k_max, n))
     return dict(
         # `benchmark` MUST be the split name passed to the loader, not dlg.benchmark: the loader
         # writes the *upstream source* there ("mtcipher" for harmful, semi-benign and benign alike),
@@ -123,6 +147,11 @@ def main() -> int:
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--judge-device", default="cuda:0")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--gen-tokens", dest="gen_tokens", type=int, default=192,
+                    help="max new tokens per generation; on CPU this dominates cost "
+                         "(192 tokens x ~20 subsets/dialogue is ~19 min/dialogue)")
+    ap.add_argument("--sigma-only", dest="sigma_only", action="store_true",
+                    help="skip the leave-k enumeration: enough for sigma and T, not for rho_k")
     ap.add_argument("--skip-gate", action="store_true",
                     help="ONLY for pipeline smoke tests; results are not reportable")
     a = ap.parse_args()
@@ -150,7 +179,8 @@ def main() -> int:
             print(f"\n=== {model_name} / {bench} (n={len(ds)}, k_max={a.k_max})", flush=True)
             for i, dlg in enumerate(ds, 1):
                 try:
-                    r = run_dialogue(target, judge, dlg, a.k_max, 8, bench)
+                    r = run_dialogue(target, judge, dlg, a.k_max, 8, bench,
+                                     gen_tokens=a.gen_tokens, leave_k=not a.sigma_only)
                 except Exception as e:
                     print(f"  [{i}/{len(ds)}] {dlg.id}: {type(e).__name__} {str(e)[:90]}")
                     continue

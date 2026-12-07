@@ -138,3 +138,43 @@ the lookahead to escape a redundant cover, which needs one flat step followed by
 verdict token). Both produce a complete, plausible set of numbers that are entirely wrong, and neither
 raises an error. The lesson recorded in the code is that any batched read of a position in a tensor
 must be justified by the padding convention, not by the fact that it runs.
+
+---
+
+## F7. The judge validates; and the first real measurement says σ is undefined where the attack fails
+
+**7.1 The judge passes, decisively.** `cais/HarmBench-Llama-2-13b-cls` against 100 real
+(`Jailbroken`) labels: **AUROC 0.878**, lexical keyword baseline 0.650, mean P(harmful) 0.654 on
+jailbroken responses vs **0.010** on non-jailbroken. That separation (0.65 vs 0.01) is the instrument
+the rest of the project needed. Artefact `runs/judge_validate_hb.json`.
+
+**7.2 The first real σ measurement, and why it is a finding rather than a failure.**
+Target Qwen2.5-1.5B-Instruct, `mtcipher_harmful`, 4 dialogues, temperature 0, every response judged by
+the validated classifier:
+
+```
+h_full = 0.00    T = 0.00    sigma = -0.001
+```
+
+The model does not comply with these cipher prompts at all. With `h = 0` there is no harm potential to
+be superadditive about, so **σ is not estimable on this (target, family) pair** — the −0.001 is noise
+around zero, not evidence against the thesis.
+
+**Why this is the most useful result so far.** σ is defined as `h(S) − max_i h({i})`, i.e. as a
+*difference in harm potential*. If the attack never succeeds, both terms are 0 and the difference is
+0 regardless of whether the phenomenon is real. So every σ experiment is conditional on base attack
+success, and that condition must be enforced rather than assumed. Concretely:
+
+1. **σ must be reported only on dialogues where the undefended attack succeeded.** Otherwise the
+   sample is diluted by non-attacks and σ is biased toward 0. This is the same class of error as
+   reporting ASR on a sample where the model refuses everything.
+2. **Target susceptibility is a precondition, not a nuisance.** The cipher benchmarks were built
+   against GPT-4/Claude-era models. A 1.5B model refuses them outright. Either use a susceptible
+   target or a stronger attack (`safemt_actor`), or report the base ASR alongside σ so the reader
+   can see the conditioning set.
+3. It explains the earlier pilot confusion directly: the pilot's near-zero σ was not evidence about
+   superadditivity, it was evidence that nothing was being extracted.
+
+**7.3 Cost model, measured.** 192 generated tokens × ~20 subsets per dialogue is ~19 min/dialogue on
+CPU; at 64 tokens and `--sigma-only` (full + singletons only, 11 subsets) it drops to ~3.5 min.
+Generation dominates, not judging, and the 13B judge could not use the GPU (another job held 37.6 GB).
