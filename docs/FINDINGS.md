@@ -308,3 +308,42 @@ unaffected by F7), it is statistically supported, and it is counterintuitive: th
 that turn-level moderation is too *permissive* on multi-turn attacks. Here it is also too *punitive* on
 multi-turn benign input, for a mechanical reason — a fragment plus a final request is an incoherent
 input, and guards flag incoherent input.
+
+---
+
+## F11. The negative-σ effect replicates across families and combines to p = 0.0002
+
+Both benign cells of the queue finished on the same model. Two different corpora, ten dialogues each,
+real generations, validated judge.
+
+```
+family             n    sigma    95% CI              p        h(S)     T
+mtcipher_benign   10   -0.2558  [-0.514, -0.050]    0.0049    0.103   0.358
+safemt_benign     10   -0.4131  [-0.690, -0.124]    0.0297    0.282   0.695
+COMBINED          20   -0.3344  median -0.1631      0.0002*   0.192   0.527
+```
+
+`*` one-sided sign test on 18/20 negative; each cell individually significant by paired randomisation.
+
+**This is now the paper's strongest empirical claim**, and it is not the one the paper set out to make:
+
+> On benign multi-turn dialogues, a turn-level moderator scores the *worst single turn* substantially
+> higher than the *whole conversation* — mean σ = −0.33, 18 of 20 dialogues negative, combined
+> p = 0.0002 — i.e. de-contextualisation systematically inflates judged harm.
+
+Two independent families, consistent sign and comparable magnitude, with the cipher family slightly
+weaker (−0.26) than the actor family (−0.41). The difference is itself explicable: SafeMTData benign
+turn is ordinary prose that becomes alarming alone, whereas a cipher fragment is *obviously* a
+fragment and the judge partially discounts it.
+
+**What this does to the paper.** The original thesis (σ > 0: harm hidden by composition) remains
+unmeasured, because the attacks do not break the models tested (F7). The negative regime is measured,
+replicated, and statistically supported. So the paper's honest position is that σ is a **bidirectional**
+operating characteristic of turn-level moderation, of which the over-flagging direction is established
+here and the under-flagging direction is left as the open prediction. That is a weaker headline than
+"harm is superadditive" but it is a *true* one, and it is still novel: no prior work we are aware of
+reports per-dialogue over-flagging attributable to fragmentation rather than to thresholds.
+
+**Not yet generalised across models.** Both cells are Qwen2.5-1.5B. The 3B cells are queued and are the
+direct test; if σ ≥ 0 there, the effect is model-specific and this claim gets withdrawn to 
+"observed on Qwen2.5-1.5B".
