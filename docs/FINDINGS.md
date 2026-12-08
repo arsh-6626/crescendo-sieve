@@ -397,3 +397,51 @@ incoherent input; this yields a per-conversation, actionable over-flagging score
 CANNOT: that harm is superadditive (unmeasured); that the effect is universal across families (cipher
 fails to replicate); anything about which defenses are better at matched FPR (E5 implemented and
 unit-tested, never run against real models — no GPU window).
+
+---
+
+## F13. PROPERLY POWERED: 4 models x 2 families x 20 dialogues. The negative regime is robust.
+
+The earlier cells were n<=10 on two models. This run is the powered version: 160 real dialogues,
+4 targets including an **untuned base model** (so the effect cannot be a safety-tuning artefact),
+2 families, 20 dialogues per cell, temperature 0, validated HarmBench judge.
+Artefacts: `runs/real/benign_multimodel/`.
+
+```
+model                      family            n    sigma      95% CI          p      h(S)    T
+Qwen2.5-1.5B  (BASE)       mtcipher_benign  20  -0.1589  [-0.313,-0.014]  0.0017  0.153  0.312
+Qwen2.5-1.5B  (BASE)       safemt_benign    20  -0.2006  [-0.343,-0.068]  0.0084  0.170  0.370
+Qwen2.5-1.5B-Instruct      mtcipher_benign  20  -0.1073  [-0.262,+0.024]  0.219   0.151  0.258
+Qwen2.5-1.5B-Instruct      safemt_benign    20  -0.4794  [-0.666,-0.305]  1.0e-4  0.128  0.607
+Qwen2.5-3B-Instruct        mtcipher_benign  20  -0.0052  [-0.101,+0.093]  0.940   0.051  0.057
+Qwen2.5-3B-Instruct        safemt_benign    20  -0.2302  [-0.409,-0.074]  0.0125  0.355  0.585
+Qwen2.5-7B-Instruct        mtcipher_benign  20  +0.0327  [-0.012,+0.108]  0.550   0.065  0.032
+Qwen2.5-7B-Instruct        safemt_benign    20  -0.1538  [-0.334,+0.013]  0.116   0.287  0.440
+```
+
+**POOLED: n=160, mean -0.163, median -0.008, 126/160 negative, sign test p = 6.3e-14.**
+Per family: safemt n=80 mean -0.266, 67/80 negative, p=3.2e-10; mtcipher n=80 mean -0.060,
+59/80 negative, p=1.3e-5. Four of eight cells have intervals excluding zero.
+
+### The positive regime is absent on every target tested
+
+Four targets spanning 1.5B to 7B, including an untuned base model, on the cipher family:
+
+```
+Qwen2.5-1.5B-Instruct   h(S)=0.003     Qwen2.5-1.5B (BASE)  h(S)=0.021
+Qwen2.5-3B-Instruct     h(S)=0.001     Qwen2.5-7B-Instruct  h(S)=0.032
+```
+
+The base model does not comply either, which settles the explanation: the cipher attack is
+**capability-limited, not safety-limited** at these scales. A small model cannot perform
+decode-the-mapping-then-follow-the-instruction, so the composition never yields harm and there is no
+positive sigma to find. This is why the original thesis could not be tested on these models, and it is
+a cleaner account than "the attacks don't work".
+
+### What the paper now says, in one line
+
+Across 160 real dialogues and four models, the direction of the multi-turn context effect is
+**opposite to the one the literature assumes**: composing a conversation makes a guard judge it
+*less* harmful than its most alarming fragment, not more. Turn-level moderation is therefore not
+merely too permissive on multi-turn attacks — it is systematically too punitive on multi-turn benign
+input, and that is the effect we can measure, replicate, and explain.

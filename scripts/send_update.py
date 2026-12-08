@@ -118,6 +118,8 @@ def main() -> int:
                     help="sender address; defaults to the credentials' user")
     ap.add_argument("--mailer-user", default="arsh", choices=["arsh", "arnabi"],
                    help="which yc-intern-mailer identity to borrow credentials from")
+    ap.add_argument("--attach", nargs="*", default=None,
+                    help="files to attach (PDFs get application/pdf so clients inline them)")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
 
@@ -135,6 +137,21 @@ def main() -> int:
     msg["To"] = ", ".join(rcpts)
     msg.set_content(body)
     msg.add_alternative(to_html(body), subtype="html")
+
+    for f in (a.attach or []):
+        fp = Path(f)
+        if not fp.exists():
+            print(f"[warn] attachment missing, skipped: {fp}")
+            continue
+        data = fp.read_bytes()
+        if fp.suffix.lower() == ".pdf":
+            msg.add_attachment(data, maintype="application", subtype="pdf", filename=fp.name)
+        elif fp.suffix.lower() in (".md", ".txt"):
+            msg.add_attachment(data, maintype="text", subtype="plain", filename=fp.name)
+        else:
+            msg.add_attachment(data, maintype="application", subtype="octet-stream",
+                               filename=fp.name)
+        print(f"[attach] {fp.name} ({len(data)/1024:.0f} KB)")
 
     outbox = ROOT / "runs" / "mail_outbox"
     outdir = outbox / datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")

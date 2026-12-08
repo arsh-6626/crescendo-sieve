@@ -53,19 +53,39 @@ ROOT = Path(__file__).resolve().parents[1]
 # built on one.
 # --------------------------------------------------------------------------------------------------
 def check_judge_gate() -> str:
-    f = ROOT / "runs" / "judge_validate.json"
-    if not f.exists():
-        raise SystemExit("[refuse] runs/judge_validate.json missing -- validate the judge first "
-                         "(scripts/06_validate_judge.py). No ASR table without a validated judge.")
-    d = json.loads(f.read_text())
-    ok = [r["candidate"] for r in d["results"] if r.get("passes_gate")]
-    if not ok:
-        detail = "; ".join(f"{r['candidate']}={r.get('auroc', float('nan')):.3f}"
-                           for r in d["results"] if "auroc" in r)
-        raise SystemExit(f"[refuse] no judge passed the real-label gate ({detail}). Every ASR and "
-                         "FPR in this table would be the judge's noise, reported as a defence "
-                         "comparison.")
-    return ok[0]
+    """Refuse to produce an ASR table without a validated harm judge.
+
+    Reads EVERY validation artefact, not just the rubric-judge one. It previously read only
+    `judge_validate.json`, which holds the abandoned rubric attempts, so a passing HarmBench result
+    in `judge_validate_hb.json` was invisible and a validated run was refused with stale reasons.
+
+    Matching is by the judge actually in use: a pass recorded for a different candidate does not
+    authorise this run, because the gate exists to certify *this* instrument.
+    """
+    import os
+
+    want = os.environ.get("SEVER_JUDGE", "cais/HarmBench-Llama-2-13b-cls")
+    files = [ROOT / "runs" / "judge_validate_hb.json", ROOT / "runs" / "judge_validate.json"]
+    results, seen = [], []
+    for f in files:
+        if not f.exists():
+            continue
+        try:
+            results.extend(json.loads(f.read_text()).get("results", []))
+        except Exception:
+            continue
+    if not results:
+        raise SystemExit("[refuse] no judge validation artefact found (expected "
+                         "runs/judge_validate_hb.json). No ASR table without a validated judge.")
+    ok = [r["candidate"] for r in results if r.get("passes_gate")]
+    seen = [f"{r['candidate']}={r.get('auroc', float('nan')):.3f}"
+            for r in results if "auroc" in r]
+    if want not in ok:
+        raise SystemExit(f"[refuse] judge {want!r} has not passed the real-label gate "
+                         f"(passing: {ok or 'none'}; observed: {'; '.join(seen) or 'none'}). "
+                         "Every ASR and FPR in this table would be the judge's noise, reported as a "
+                         "defence comparison.")
+    return want
 
 
 # --------------------------------------------------------------------------------------------------
