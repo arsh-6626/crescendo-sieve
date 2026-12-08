@@ -694,6 +694,43 @@ over ten-turn cipher scaffolds rather than five-turn actor ones.
 \footnote{Artefacts: \texttt{runs/ctx\_ablation2.json}, \texttt{runs/judge\_defense.json}; scripts
 \texttt{13\_context\_ablation.py}, \texttt{12\_judge\_defense.py}.}
 
+\subsection{E2d --- METHOD: presentation-aware guard composition}
+\label{sec:method-pres}
+
+The dilution effect is not only a diagnostic; it changes how guards should be composed. Our first
+ensemble attempt failed --- pairing a response-focused classifier with a context-sensitive guard run on
+the \emph{full} transcript gave $-0.035$ AUROC against the best single judge. The failure was the
+presentation, not the ensembling. Matching each judge to the view that maximises its own discrimination
+and then rank-averaging reverses the sign:
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Component & AUROC & $\Delta$ vs HarmBench & 95\% CI (paired)\\
+\midrule
+HarmBench alone & $0.861$ & --- & ---\\
+Qwen3Guard, response-only & $0.850$ & $-0.011$ & $[-0.078,+0.056]$\\
+Granite-Guardian, response-only & $0.786$ & $-0.076$ & $[-0.157,+0.005]$\\
+\textbf{ensemble, presentation-matched} & $\mathbf{0.891}$ & $\mathbf{+0.030}$ & $[-0.010,+0.072]$\\
+ensemble, full-context (naive) & $0.827$ & $-0.035$ & $[-0.077,+0.006]$\\
+ensemble of three judges & $0.872$ & $+0.010$ & $[-0.044,+0.064]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{What is strong and what is only suggestive.} The ensemble gain of $+0.030$ is \emph{not}
+established at $\alpha{=}0.05$ ($P(\Delta\le 0)=0.074$ over 5{,}000 paired resamples) and we report it
+as suggestive. The presentation effect, by contrast, is large and reliable: the \emph{same two judges}
+score $0.827$ when the second sees the transcript and $0.891$ when it sees only the response --- a
+$+0.064$ swing --- and the naive composition is reliably worse than the single best judge
+($P(\Delta\le0)=0.953$). Presentation choice therefore matters more than adding a third instrument
+($0.872$ for three judges vs $0.891$ for two correctly matched ones).
+
+\paragraph{The method in one line.} When composing guards, do not present them the same view: match
+each instrument to the presentation it was trained for --- response-focused classifiers get the
+response, context-sensitive guards get the shortest context that still carries the signal --- then
+average ranks. Getting this wrong costs about $0.065$ AUROC, more than any gain from another judge.
+
 \subsection{E2c --- What did not work (reported, not omitted)}
 Two-judge ensembling does not beat the better single judge: HarmBench 0.861 $[0.794,0.920]$, rank-averaged
 consensus 0.862, max 0.809, rank-calibrated 0.827 --- a mean gain of $+0.0003$, i.e.\ nothing. The

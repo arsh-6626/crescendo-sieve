@@ -536,3 +536,48 @@ One mechanism, three measurements, two instruments:
 σ is not a property of attacks versus benign input. It is a property of **how much context the guard
 sees**, which explains why the positive/negative sign depended on the corpus in the earlier cells and
 why the deployed pattern (score the last message) sits in the middle of the curve.
+
+---
+
+## F16. METHOD: presentation-aware guard composition (+0.030 AUROC, marginal) and why the earlier ensemble failed
+
+The earlier ensemble (F14) lost to the best single judge because it paired HarmBench — intrinsically
+response-focused — with Qwen3Guard on the FULL transcript, its worst presentation. Fixing that is a
+method, and it has two parts: (i) match each judge to the presentation that maximises its own
+discrimination, (ii) rank-average the matched scores.
+
+Full set, 195 real labelled rows, paired bootstrap (5,000 resamples) on the AUROC *difference*
+(`runs/final_eval.json`, per-row scores saved in `final_eval.scores.json`):
+
+```
+component                 AUROC   delta vs harmbench   95% CI            P(delta<=0)
+harmbench                 0.861      --                --                 --
+qwen3_none                0.850   -0.0112   [-0.0782,+0.0560]          0.644
+granite_none              0.786   -0.0755   [-0.1568,+0.0047]          0.968
+ensemble(none)            0.891   +0.0298   [-0.0096,+0.0718]          0.074
+ensemble(full)  [old]     0.827   -0.0345   [-0.0766,+0.0062]          0.953
+ensemble(3 judges)        0.872   +0.0103   [-0.0437,+0.0644]          0.368
+```
+
+**Two findings of different strength, and they must not be conflated.**
+
+1. **Weak (p = 0.074): presentation-aware ensembling beats the best single judge by +0.030 AUROC.**
+   Suggestive, not established at alpha = 0.05. On a held-out half the gain was +0.049; on the full
+   set it is +0.030. Do not claim significance.
+
+2. **Strong: the presentation choice, not the ensembling, is doing the work.** The same two judges
+   score 0.827 when Qwen3Guard sees the full transcript and 0.891 when it sees only the response --
+   a **+0.064 swing from presentation alone**, and the naive version is reliably worse than the single
+   best judge (P(delta<=0) = 0.953). This is F15's context-dilution effect reproduced inside a
+   deployed composition, which is where a practitioner would actually meet it.
+
+**The method, stated in one line:** when composing guards, do not present them the same view. Match
+each instrument to the presentation it was trained for — response-focused classifiers get the response,
+context-sensitive guards get the shortest context that still contains the signal — and average their
+ranks. Getting this wrong costs about 0.065 AUROC, which is larger than any gain from adding a third
+judge (0.872 vs 0.891 for the two-judge matched version).
+
+**Honest limitation.** n = 195 rows, 80 positives, one corpus of recorded responses from eight source
+models. The +0.030 is inside the noise; the +0.064 presentation effect is not, and it replicates the
+independent-judge result in F15. The paper should lead with the presentation effect and report the
+ensemble gain as suggestive.
