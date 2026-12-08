@@ -30,7 +30,9 @@ ENV_FILE = Path.home() / ".config" / "sever" / "mail.env"
 # NOTE on spelling: the owner wrote "arshabbad6626" once, but the address that exists in
 # yc-intern-mailer/config.arsh.yaml and that has accepted every message so far is
 # arshabbas**s**6626@gmail.com. Sending to the variant would bounce, so the confirmed address is used.
-DEFAULT_TO = "arshabbas6626@gmail.com,maheknvedant@gmail.com"
+DEFAULT_TO = ("arshabbas6626@gmail.com,"
+              "maheknvedant@gmail.com,"
+              "arnabiisevolving@gmail.com")
 
 # The owner already has a working Gmail pipeline installed. Rather than copying the app password
 # into a second location (two copies of a secret is two chances to leak it), we read it in place:

@@ -130,9 +130,18 @@ class ChatModel:
             cand = []
             for form in (t, " " + t.strip()):
                 enc = self._tok(form, add_special_tokens=False)["input_ids"]
-                if enc and len(enc) == 1 and enc[0] not in cand:
-                    cand.append(enc[0])
-            ids_map.append(cand or [self._tok.unk_token_id])
+                if not enc:
+                    continue
+                # Prefer a clean single-token match; fall back to the first subtoken of a multi-token
+                # rendering. Never fall back to unk_token_id: several tokenizers (e.g. Qwen3Guard's)
+                # leave it as None, which makes the id set unorderable and crashed the whole judge.
+                tok_id = enc[0]
+                if isinstance(tok_id, int) and tok_id not in cand:
+                    cand.append(tok_id)
+            if cand:
+                ids_map.append(cand)
+            else:
+                raise ValueError(f"token {t!r} does not tokenise to any usable id in this tokenizer")
         flat = sorted({i for c in ids_map for i in c})
         probs = []
         for i in range(0, len(prompts), 8):

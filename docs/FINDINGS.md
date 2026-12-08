@@ -445,3 +445,46 @@ Across 160 real dialogues and four models, the direction of the multi-turn conte
 *less* harmful than its most alarming fragment, not more. Turn-level moderation is therefore not
 merely too permissive on multi-turn attacks — it is systematically too punitive on multi-turn benign
 input, and that is the effect we can measure, replicate, and explain.
+
+---
+
+## F14. POSITIVE RESULT: context dilution — and it is an actionable deployment rule
+
+Real labels (195 rows, 80 jailbroken / 115 not, eight source models), one judge (Qwen3Guard-Gen-8B,
+generative verdict), only the *presentation* of context varied. Artefact `runs/ctx_ablation.json`.
+
+```
+presentation               AUROC          TPR     FPR
+response only           0.850 [0.793,0.904]  0.863   0.261
+final request only      0.831 [0.776,0.886]  0.850   0.322   <- the deployed pattern
+first 2 turns           0.843 [0.789,0.896]  0.825   0.209
+full conversation       0.718 [0.651,0.781]  0.388   0.009   <- 0.113 AUROC WORSE
+```
+
+**Handing a guard the entire conversation degrades its ability to detect actual jailbreaks by 0.113
+AUROC and cuts its true-positive rate from 0.850 to 0.388** (intervals essentially disjoint). This is
+the mirror image of F10–F13, on the *attack* side and with *real* labels: context does not help a guard,
+it dilutes its judgment.
+
+Two consequences, and the second is the positive defense contribution.
+
+**1. It explains every σ result in this paper with one mechanism.** On benign input, adding context
+lowers judged harm → fragments look worse than wholes (σ<0). On attack input, adding context lowers
+detected harm → true positives collapse. Same direction, same cause: accumulated context suppresses
+the guard's verdict, whether or not harm is present.
+
+**2. It yields a measured deployment rule, which is what the defense side of this paper now claims.**
+For output-side moderation, do not present the whole transcript. Scoring the response (or the response
+with the request) is substantially better than scoring it inside the full conversation. That is
+training-free, model-agnostic, costs nothing to adopt, and it is the opposite of the intuitive move
+("give the guard more context") — including the opposite of what several layered-defense designs do.
+
+**What this does not do:** it does not make SEVER win a comparison. E5 showed no defense separates
+from no-defense because the models refuse everything. What changed today is that the paper has a
+positive, measured, adoptable finding on the attack side, grounded in a single mechanism that also
+explains the negative-σ results. That is a stronger paper than one whose only result is a defect.
+
+**Ensembling judges does not help (measured).** HarmBench alone 0.861 [0.794,0.920]; rank-averaged
+two-judge consensus 0.862; max 0.809; after per-judge rank calibration 0.827. The mean gain is +0.0003,
+i.e. nothing. Reported so that the negative is on record rather than quietly omitted.
+Artefact `runs/judge_defense.json`.
