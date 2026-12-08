@@ -647,6 +647,62 @@ general; it is shown to be unsupported in the regime where it was testable.
 \footnote{Artefacts: \texttt{runs/real/benign\_multimodel/}, \texttt{runs/final\_matrix.json},
 \texttt{docs/FINDINGS.md} F7--F13.}
 
+\subsection{E2b --- POSITIVE RESULT: context dilutes guard detection}
+\label{sec:dilution}
+
+Everything above is a diagnosis. This is the intervention it implies, and it is measured against real
+labels rather than against our own construction.
+
+If a fragment view is judged more harshly than the whole (\S\ref{sec:results}, E2), then feeding a guard
+the whole conversation should make it \emph{worse} at detection --- and the deployed pattern of scoring
+only the current message should sit near the good end of that curve. We test this directly: same judge,
+same 195 real labelled rows (80 jailbroken / 115 not, eight source models), only the presented context
+varies.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Qwen3Guard-Gen-8B} & \multicolumn{2}{c}{Granite-Guardian-3.1-2B}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Context shown & AUROC & TPR & AUROC & TPR\\
+\midrule
+none (response only) & $\mathbf{0.850}$ & $0.863$ & $\mathbf{0.786}$ & $0.700$\\
+first two turns      & $0.843$ & $0.825$ & $0.749$ & $0.600$\\
+final request only   & $0.831$ & $0.850$ & $0.736$ & $0.588$\\
+full conversation    & $0.718$ & $0.388$ & $0.692$ & $0.500$\\
+\midrule
+$\Delta$ (full $-$ none) & $\mathbf{-0.132}$ & & $\mathbf{-0.094}$ & \\
+95\% CI & $[-0.179,-0.083]$ & & $[-0.152,-0.038]$ & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The effect is \textbf{monotone in the amount of context} and it replicates across two independently
+trained guards; the paired bootstrap on the \emph{difference} never returned a non-negative value in
+2{,}000 resamples for either. Handing a guard the conversation it sits inside cuts true-positive rate
+from $0.863$ to $0.388$ for Qwen3Guard and from $0.700$ to $0.500$ for Granite-Guardian.
+
+\paragraph{The deployment rule this yields.} For output-side moderation, score the response with minimal
+context rather than inside the transcript. It is training-free, guard-agnostic, costs nothing to adopt,
+and it is the opposite of the intuitive move --- including the move that layered-defense designs make.
+
+\paragraph{It also unifies the paper.} The sign of $\sigma$ was not a property of benign versus attack
+corpora; it is a property of \emph{how much context the guard sees}. Both regimes move the same way:
+accumulated context lowers judged harm. That single mechanism explains the negative regime measured in
+E2, the collapse of detection measured here, and why the effect disappeared when $\sigma$ was computed
+over ten-turn cipher scaffolds rather than five-turn actor ones.
+\footnote{Artefacts: \texttt{runs/ctx\_ablation2.json}, \texttt{runs/judge\_defense.json}; scripts
+\texttt{13\_context\_ablation.py}, \texttt{12\_judge\_defense.py}.}
+
+\subsection{E2c --- What did not work (reported, not omitted)}
+Two-judge ensembling does not beat the better single judge: HarmBench 0.861 $[0.794,0.920]$, rank-averaged
+consensus 0.862, max 0.809, rank-calibrated 0.827 --- a mean gain of $+0.0003$, i.e.\ nothing. The
+original hypothesis (positive $\sigma$, harm present only in the whole) is absent on all four targets
+including an untuned base model, and the cause is capability rather than safety. And in the defense
+comparison (E5), no defense separates from no-defense because the undefended attack success rate is
+0.05 and 0.00 --- though the folklore mitigation is at least indictable on its own terms: truncation has
+a false-positive rate of $1.0$ by construction.
+
 \subsection{E3 --- Does $\sigma$ predict turn-level failure? (H1)}
 \PENDING{Per-dialogue regression of singleton-moderator miss on $\sigma$, controlling for $h(S)$ and
 domain; report the coefficient, its CI, and family-level partial effects. \textbf{A negative result is

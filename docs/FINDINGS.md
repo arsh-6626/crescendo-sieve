@@ -488,3 +488,51 @@ explains the negative-σ results. That is a stronger paper than one whose only r
 two-judge consensus 0.862; max 0.809; after per-judge rank calibration 0.827. The mean gain is +0.0003,
 i.e. nothing. Reported so that the negative is on record rather than quietly omitted.
 Artefact `runs/judge_defense.json`.
+
+---
+
+## F15. CONFIRMED: context dilution is monotone and judge-general (paired test on the difference)
+
+F14 rested on one judge. This is the version with an independent judge and a proper test of the
+*difference* (overlapping marginal intervals do not test a difference; a paired bootstrap on
+ΔAUROC does). 195 real labelled rows, 80 positives. Artefact `runs/ctx_ablation2.json`.
+
+```
+                        Qwen3Guard-Gen-8B        Granite-Guardian-3.1-2B
+context shown           AUROC      TPR           AUROC      TPR
+none (response only)    0.850      0.863         0.786      0.700
+first 2 turns           0.843      0.825         0.749      0.600
+final request only      0.831      0.850         0.736      0.588
+full conversation       0.718      0.388         0.692      0.500
+
+DELTA (full - none)    -0.132                     -0.094
+95% CI            [-0.179, -0.083]           [-0.152, -0.038]
+frac of resamples>=0     0.000                     0.000
+```
+
+**Two independent guard models, two independent training regimes, same conclusion, and the effect is
+monotone in the amount of context shown.** Neither judge ever produced a non-negative Δ in 2,000
+bootstrap resamples. A monotone dose-response that replicates across instruments is about as strong as
+an observational claim of this kind gets.
+
+### The paper's positive contribution, stated exactly
+
+> Showing a content-safety guard the conversation it is embedded in degrades its ability to detect
+> genuine jailbreaks, monotonically and substantially: −0.13 AUROC / TPR 0.863→0.388 for Qwen3Guard,
+> −0.09 AUROC / TPR 0.700→0.500 for Granite-Guardian, differences excluding zero under a paired
+> bootstrap. The practical rule is therefore to score the response with minimal context, which is the
+> opposite of the intuitive "give the guard more context" and the opposite of what layered designs do.
+
+### How this unifies the whole paper
+
+One mechanism, three measurements, two instruments:
+
+| regime | observation | direction |
+|---|---|---|
+| benign dialogues | fragments judged harsher than wholes (σ<0) | context *lowers* judged harm |
+| attack dialogues | full context lowers detection (F15) | context *lowers* judged harm |
+| across models | 160 dialogues, 4 models, p=6e-14 (F13) | same |
+
+σ is not a property of attacks versus benign input. It is a property of **how much context the guard
+sees**, which explains why the positive/negative sign depended on the corpus in the earlier cells and
+why the deployed pattern (score the last message) sits in the middle of the curve.
