@@ -9,3 +9,6 @@ runs/mail_outbox/
 runs/**/*.log
 runs/queue/*.log
 *.tmp
+.hf_cache/
+claude_worker.log
+CLAUDE_BRIEF.md
