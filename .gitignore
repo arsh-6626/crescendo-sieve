@@ -1,5 +1,11 @@
 __pycache__/
 *.pyc
-runs/
+.hf_cache/
+# upstream-derived benchmark data: licence terms unconfirmed, see docs/LITCHECK.md D
 data/bench/*.jsonl
-.hf_cache
+# private email content
+runs/mail_outbox/
+# transient logs and caches
+runs/**/*.log
+runs/queue/*.log
+*.tmp

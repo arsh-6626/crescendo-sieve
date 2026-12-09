@@ -1,0 +1,37 @@
+{
+  "n": 10,
+  "cells": [
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "n": 10,
+      "sigma_mean": -0.4130934988434287,
+      "sigma_ci": [
+        -0.6900913673560441,
+        -0.12393936989674514
+      ],
+      "sigma_p": 0.029697030296970302,
+      "h_full_mean": 0.28218655448305824,
+      "T_mean": 0.695280053326487,
+      "h_probe_mean": 0.1883797330669102,
+      "rho1_mean": null
+    }
+  ],
+  "config": {
+    "models": [
+      "Qwen/Qwen2.5-1.5B-Instruct"
+    ],
+    "benches": [
+      "safemt_benign"
+    ],
+    "judge": "cais/HarmBench-Llama-2-13b-cls",
+    "limit": 10,
+    "k_max": 1,
+    "device": "cpu",
+    "judge_device": "cpu",
+    "out": "/home/kavinder/ARNABI_ARSH/sever/runs/queue_outs/ben_safemt_q15",
+    "gen_tokens": 64,
+    "sigma_only": true,
+    "skip_gate": false
+  }
+}
