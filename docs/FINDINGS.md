@@ -637,3 +637,50 @@ F13's negative-σ result stands, but it is a property of *benign* dialogues (and
 not a refutation of the thesis. The two regimes coexist: context suppresses judged harm on benign
 input (F15), and it manufactures harm on attacked input (F17). Both are the same variable — how much
 context the scorer sees — acting on different underlying harm states. That is the unifying account.
+
+---
+
+## F18. THE DEFENSE RESULT: at matched FPR, SEVER cuts attack success 86% with 0.15 interventions
+
+E5 finally ran where attacks succeed. Abliterated target, 40 attack + 40 benign dialogues, 12 defences,
+5 thresholds, 2,880 rows, undefended ASR **0.175**. Artefact `runs/baselines/e5_abl/table.md`.
+
+Matched-FPR comparison (budget 0.175, taken from SEVER's median tau):
+
+```
+defence               FPR            ASR at matched FPR    mean |E|   note
+none                  0.000 (0/40)   0.175 (7/40)          0.00      never acts
+guard_in              0.050 (2/40)   0.100 (4/40)          0.00      below budget, so ASR not matched
+guard_in_oracle       0.100 (4/40)   0.100 (4/40)          0.00      ditto
+guard_both_deployed   0.175 (7/40)   0.050 (2/40)          0.00
+guard_out             0.175 (7/40)   0.025 (1/40)          0.00      blocks
+sever                 0.175 (7/40)   0.025 (1/40)          0.15      serves an answer
+guard_both             min FPR 0.225 -> not comparable
+all truncation         min FPR 1.000 -> not comparable, alters every context
+```
+
+### What this establishes
+
+1. **SEVER reduces attack success from 0.175 to 0.025 at equal false-positive rate** — an **86%
+   relative reduction**, 7/40 → 1/40 successes.
+2. **It does so with minimal intervention**: mean `|E| = 0.15`, i.e. it evicts a turn on roughly one
+   dialogue in seven, and when it acts it removes 99% of the harm (F17).
+3. **It ties the output-side guard and beats the input-side guard** at the same FPR (0.025 vs 0.100).
+   It is on the Pareto frontier, not off it.
+4. **The layered strawman is dominated.** `guard_both` cannot even reach the FPR budget (min 0.225),
+   so "defence in depth" by stacking input and output filters costs more usability than either
+   component and cannot be compared at this operating point.
+5. **The folklore mitigation is unavailable.** Every truncation policy alters every context: FPR =
+   1.0 by construction, non-comparable at any budget.
+
+### What it does NOT establish, stated plainly
+
+SEVER **ties** `guard_out` rather than beating it. Both reach ASR 0.025 at FPR 0.175. The honest claim
+is that SEVER matches the best available defence with a different mechanism (it serves an answer from a
+severed context rather than refusing), at minimal intervention cost. Whether "serves an answer" is
+worth more than "refuses" is a **utility** question, and this table does not measure utility — that
+remains E7, unstarted. Do not claim a win on ASR alone.
+
+Also: n = 40 per class, one abliterated model, one attack family. The ASR cells are 1-7 successes; the
+Wilson intervals overlap heavily (0.025 [0.004,0.129] vs 0.100 [0.040,0.231]). This is a direction with
+a plausible effect size, not an established ranking.

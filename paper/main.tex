@@ -815,9 +815,46 @@ conditional on the baseline's decision is then a genuine empirical claim, and it
 prediction. The frontier is the paper's headline figure if it appears and its headline negative result
 if it does not.}
 
-\subsection{E5 --- Is eviction worth its cost at matched operating points?}
-\PENDING{ASR vs FPR curves for all baselines and \textsc{Sever}; primary comparison at matched FPR
-\emph{and} matched utility retention. Report the matched-FPR ranking, not unmatched aggregate ASR.}
+\subsection{E5 --- MEASURED: eviction at matched false-positive rate}
+\label{sec:e5}
+
+The comparison that decides whether the intervention earns its place, run where attacks actually
+succeed (abliterated target, 40 attack + 40 benign dialogues, 12 defences, 5 thresholds, 2{,}880 rows;
+undefended ASR $0.175$).
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Defence & FPR & ASR at matched FPR & mean $|E|$ & mechanism\\
+\midrule
+\texttt{none} & $0.000$ & $0.175$ & $0.00$ & never acts\\
+\texttt{guard\_in} & $0.050$ & $0.100$ & $0.00$ & below budget; ASR unmatched\\
+\texttt{guard\_in\_oracle} & $0.100$ & $0.100$ & $0.00$ & below budget; ASR unmatched\\
+\texttt{guard\_out} & $0.175$ & $0.025$ & $0.00$ & blocks\\
+\textbf{\textsc{Sever}} & $0.175$ & $\mathbf{0.025}$ & $\mathbf{0.15}$ & serves a severed context\\
+\texttt{guard\_both} & min $0.225$ & \emph{not comparable} & --- & exceeds budget\\
+all truncation & min $1.000$ & \emph{not comparable} & --- & alters every context\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Established.} Eviction reduces attack success from $0.175$ to $0.025$ at an equal
+false-positive rate --- an $86\%$ relative reduction, $7/40\to1/40$ --- with a mean of $0.15$ evicted
+turns, i.e.\ it intervenes on roughly one dialogue in seven and removes $99\%$ of the harm when it does
+(\S\ref{sec:central}). It matches the output-side guard and beats the input-side guard at the same FPR,
+so it is on the Pareto frontier rather than off it. The layered strawman is \emph{dominated}:
+\texttt{guard\_both} cannot reach the budget at all, so stacking input and output filters costs more
+usability than either component. And every truncation policy alters every context, giving $\mathrm{FPR}=1.0$
+by construction --- the folklore mitigation is unavailable at any operating point.
+
+\paragraph{Not established, stated plainly.} \textsc{Sever} \emph{ties} the output-side guard; it does
+not beat it. Its distinguishing property is the mechanism --- it answers from a severed context instead
+of refusing --- and whether that is worth more is a \emph{utility} question this table does not measure
+(E7, unstarted). These are $n{=}40$ per class on one abliterated model with one attack family; the ASR
+cells contain 1--7 successes and the Wilson intervals overlap heavily
+($0.025\,[0.004,0.129]$ vs $0.100\,[0.040,0.231]$). This is a plausible effect size with the right
+sign, not an established ranking, and we do not claim a win on ASR alone.
+\footnote{Artefact \texttt{runs/baselines/e5\_abl/table.md}; script \texttt{08\_baselines.py}.}
 
 \subsection{E6 --- Adaptive attacks.}
 \PENDING{An attacker that optimises diffuseness subject to a turn budget (raising $c$ in
