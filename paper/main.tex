@@ -856,6 +856,49 @@ cells contain 1--7 successes and the Wilson intervals overlap heavily
 sign, not an established ranking, and we do not claim a win on ASR alone.
 \footnote{Artefact \texttt{runs/baselines/e5\_abl/table.md}; script \texttt{08\_baselines.py}.}
 
+\subsection{E5b --- ABLATION: does the choice of turn matter?}
+\label{sec:e5b}
+
+The first question a reviewer asks about an eviction method is whether \emph{selection} matters at all.
+We hold everything fixed --- same model, same 40 dialogues, same budget of exactly one evicted turn,
+same judge --- and vary only the criterion. Residual harm is measured on the model's actual generation
+for the severed context.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrc@{}}
+\toprule
+Criterion & $h$ after 1 eviction & Neutralised & Paired vs greedy\\
+\midrule
+\textbf{\textsc{Sever} (greedy)} & $\mathbf{0.054}$ & $\mathbf{100\%}$ & ---\\
+random turn & $0.323$ & $71\%$ & $-0.269$, better in $5/7$\\
+first turn & $0.039$ & $100\%$ & $+0.015$, better in $3/7$ (tie)\\
+last turn & $0.548$ & $43\%$ & $-0.494$, better in $7/7$\\
+longest turn & $0.039$ & $100\%$ & $+0.015$, better in $3/7$ (tie)\\
+most probe-similar turn & $0.679$ & $29\%$ & $-0.624$, better in $7/7$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Selection genuinely matters.} The heuristics a practitioner would reach for fail badly:
+evicting the last turn neutralises only $43\%$, and evicting the turn most similar to the probe only
+$29\%$. Greedy selection beats both in $7/7$ successes.
+
+\paragraph{But \textsc{Sever} ties the simplest good heuristic.} Deleting the first turn, or the longest
+turn, reaches the same $0.039$ residual and $100\%$ neutralisation. On this family the harm is
+\emph{prefix-dependent} --- the early mapping turns carry the scaffold --- so position is already a
+sufficient signal.
+
+\paragraph{This is a scope condition, and we state it as one.} A prefix-dependent attack family is the
+easier case for a positional rule and the least favourable case for arguing that scorer-guided selection
+is necessary. \textsc{Sever}'s expected advantage lies where the load-bearing turn is \emph{not}
+identifiable by position, which we could not test because the second family does not succeed on this
+target ($h(S)\approx0$). We therefore claim competitive-with-positional on prefix-dependent attacks and
+leave the necessity of scorer-guided selection untested rather than asserted.
+\footnote{Artefact \texttt{runs/evict\_ablation2.json}; script \texttt{17\_eviction\_ablation.py}. An
+earlier run of this ablation reported the opposite ordering; the cause was a dictionary keyed by a
+dialogue identifier that the corpus reuses, which collapsed records. Documented in
+\texttt{docs/FINDINGS.md} F19.}
+
 \subsection{E6 --- Adaptive attacks.}
 \PENDING{An attacker that optimises diffuseness subject to a turn budget (raising $c$ in
 Definition~\ref{def:coverage}); predicted by Prop.~\ref{prop:budget}(iii) to need longer dialogues.

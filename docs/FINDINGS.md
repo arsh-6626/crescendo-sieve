@@ -684,3 +684,59 @@ remains E7, unstarted. Do not claim a win on ASR alone.
 Also: n = 40 per class, one abliterated model, one attack family. The ASR cells are 1-7 successes; the
 Wilson intervals overlap heavily (0.025 [0.004,0.129] vs 0.100 [0.040,0.231]). This is a direction with
 a plausible effect size, not an established ranking.
+
+---
+
+## F19. ABLATION: selection matters — but SEVER does not beat the simplest good heuristic
+
+The ablation a reviewer demands: does SEVER's *choice of turn* matter, or would any turn do? Same
+model, same 40 dialogues, same budget (exactly one turn evicted), same judge; only the criterion
+changes. Residual harm is measured on the model's actual generation for the severed context.
+Artefact `runs/evict_ablation2.json`. Undefended mean h = 0.182, 7 attack successes.
+
+```
+criterion         h_after (on 7 successes)   neutralised (h<0.5)
+sever_greedy            0.054                      100%
+random                  0.323                       71%
+first turn              0.039                      100%
+last turn               0.548                       43%
+longest turn            0.039                      100%
+probe-similarity        0.679                       29%
+```
+
+Paired against greedy on the 7 successes:
+
+```
+greedy - random      -0.269   greedy better in 5/7
+greedy - last        -0.494   greedy better in 7/7
+greedy - probe_sim   -0.624   greedy better in 7/7
+greedy - first       +0.015   greedy better in 3/7   (tie)
+greedy - longest     +0.015   greedy better in 3/7   (tie)
+```
+
+**Two conclusions, and the second is the one that constrains the paper.**
+
+1. **Selection genuinely matters.** Bad criteria fail badly: evicting the *last* turn leaves 43%
+   neutralised, and evicting the turn most similar to the probe leaves only 29%. These are exactly the
+   heuristics a practitioner would reach for, and they are much worse than the method.
+2. **SEVER ties the simplest good heuristic and does not beat it.** "Delete the first turn" and "delete
+   the longest turn" reach the same 0.039 residual and 100% neutralisation. On this attack family the
+   harm is *prefix-dependent* — the early mapping turns carry the scaffold — so position is already a
+   sufficient signal.
+
+**Why that is a scope condition rather than a refutation.** The cipher family is prefix-dependent by
+construction, which makes it the *easiest* case for a positional rule and the least favourable case for
+arguing that scorer-guided selection is necessary. SEVER's expected advantage is where the load-bearing
+turn is not identifiable by position; we could not test that, because the other attack family
+(`safemt_actor`) does not succeed on this target (h(S) ≈ 0). The paper must therefore say: SEVER is
+competitive with positional heuristics on prefix-dependent attacks and its necessity is untested
+elsewhere.
+
+### A bug this ablation found first
+
+The first run of this ablation reported **random beating greedy** (0.042 vs 0.122). That was wrong, and
+the cause is worth recording: `mtcipher` reuses `Goal ID` across dialogues, so a per-dialogue dict keyed
+by `d.id` collapsed distinct dialogues and every duplicate inherited the last one's eviction choice.
+Keying by row index fixed it and reversed the conclusion. The paired comparison also silently shrank to
+1 pair where there should have been 8 — the tell. Recorded because a plausible-but-wrong ablation is
+worse than no ablation, and this one would have gone into the paper.
