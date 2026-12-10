@@ -929,6 +929,21 @@ precision/recall of $L_\tau$ against human sets, and release the annotation as t
 \section{Analysis and Threats to Validity}
 \label{sec:analysis}
 
+\paragraph{Ablations: what is established and what is not.} We ran the ablation a reviewer asks for
+first --- does \emph{selection} matter? (E5b, \S\ref{sec:e5b}) --- and it both supports and limits the
+method: greedy selection beats random, last-turn and probe-similarity criteria in $7/7$ successes, but
+\emph{ties} the simplest good heuristic (delete the first or longest turn) on a prefix-dependent attack
+family. That is stated as a scope condition, not smoothed over.
+
+Two further ablations are designed, instrumented and \textbf{not yet complete}, and no claim in this
+paper depends on them: (i) a \emph{scorer} ablation, recomputing $\sigma$ under two additional
+independently trained judges --- blocked because the Granite judge segfaults on CPU and the 13B HarmBench
+judge does not fit alongside the GPU jobs that have occupied the device for this entire campaign; and
+(ii) a \emph{budget} ablation over $k$, which would test the theorem's monotonicity prediction directly.
+Accordingly, the estimator-agnosticism of $\sigma$ is \emph{asserted by construction but demonstrated only
+for the context-dilution result}, where two independent guards agree (E2b); $\sigma$ on the central result
+is measured with one instrument.
+
 \paragraph{Judge validity.} Every ASR number depends on a judge. We use the HarmBench classifier as
 primary and a second LLM judge as a check, with human labels on a 10\% stratified sample and reported
 $\kappa$. Where the two judges disagree we report both.

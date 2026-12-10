@@ -740,3 +740,44 @@ by `d.id` collapsed distinct dialogues and every duplicate inherited the last on
 Keying by row index fixed it and reversed the conclusion. The paired comparison also silently shrank to
 1 pair where there should have been 8 — the tell. Recorded because a plausible-but-wrong ablation is
 worse than no ablation, and this one would have gone into the paper.
+
+---
+
+## F20. Status of the ablation programme — what ran, what is blocked, and why
+
+Ablations requested for oral-quality rigour, and their true state:
+
+| ablation | purpose | status |
+|---|---|---|
+| F19 selection (6 criteria, budget 1) | does SEVER's choice of turn matter? | **DONE** — `runs/evict_ablation2.json` |
+| F15 context presentation (2 judges) | is the dilution effect judge-general? | **DONE** — `runs/ctx_ablation2.json` |
+| F16 presentation-aware ensemble | does composing guards help? | **DONE** — `runs/final_eval.json` |
+| scorer ablation (sigma across judges) | are findings about dialogues or about our scorer? | **BLOCKED** |
+| budget ablation (rho_k vs k) | test the theorem's monotonicity prediction | not started |
+| E8 monotonicity/submodularity audit on real dialogues | licenses the greedy guarantee | not started |
+
+### Why the scorer ablation is blocked
+
+`GranitePairJudge` **segfaults on CPU**: it dies before printing a single score, with no traceback and
+exit status 0 through a shell pipeline, so it looks like a silent success. The same class ran correctly
+on GPU in F15 (context presentation). Every CPU attempt at the scorer ablation therefore vanished without
+an error message, which cost two long runs before being isolated to this.
+
+The 13B HarmBench judge needs ~24 GB and the GPU has been shared by 3-5 concurrent jobs for the whole
+window (11-20 GB free), so neither the full three-judge ablation nor a GPU granite run has been possible.
+
+**What this means for the claim.** The estimator-agnosticism claim currently rests on F15, where two
+independently trained guards (Qwen3Guard, Granite) both showed the same monotone dilution effect with
+paired-bootstrap intervals excluding zero. That is real robustness evidence, but it is evidence about the
+*dilution* finding, not about `sigma` itself. `sigma` on the central result is HarmBench-only, and the
+paper must say so.
+
+**Next time a GPU window opens:** run `scripts/18_scorer_ablation.py --judges harmbench granite
+qwen3guard` with `--gen-cache` set (generations are cached and reusable, so a judge crash costs nothing).
+Do not run granite on CPU.
+
+### Why the budget ablation was not run
+
+It requires fresh generations at each k, and generation is the binding cost on CPU. It is straightforward
+on a free GPU and is the ablation most likely to *support* the theorem (rho_k monotone decreasing in k),
+so it should be prioritized next.

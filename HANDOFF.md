@@ -151,11 +151,24 @@ conclusions in this project traced to instrumentation, not to the phenomenon.
 - `runs/mail_outbox/` — private email content.
 - Model weights.
 
+## 7b. Ablations: state of play
+
+| ablation | purpose | result |
+|---|---|---|
+| Selection (F19) | does SEVER's choice of turn matter? | **DONE.** Beats random / last-turn / probe-similar in 7/7 successes; **ties** "delete the first turn". Harm is prefix-dependent here, so position is already a sufficient signal — a stated scope condition. |
+| Context presentation (F15) | is dilution judge-general? | **DONE.** Monotone in context volume for two independent guards, paired-bootstrap CIs exclude zero. |
+| Presentation-aware ensemble (F16) | does composition help? | **DONE.** +0.030 AUROC (p=0.074, suggestive); the +0.064 presentation effect is the reliable part. |
+| Scorer ablation | is sigma about dialogues or our scorer? | **BLOCKED.** Granite segfaults on CPU (no traceback); 13B judge does not fit on a GPU shared by 3-5 jobs. Generations are cached in `runs/gen_cache_scorer.json` so it costs nothing to resume. |
+| Budget ablation (rho_k vs k) | theorem's monotonicity prediction | not started; needs a free GPU. |
+
+Do **not** run `GranitePairJudge` on CPU — it dies silently with exit status 0 through a pipe, which
+looks like success.
+
 ## 8. Open work, in priority order
 
-1. **Rerun E5 against the abliterated target.** The 12-defence matched-FPR comparison has only run
-   where attacks fail (ASR 0.05/0.00), which is why it is a null. With real attack success it becomes
-   the defense chapter the paper needs. Code is written and tested; it is a compute gap.
+1. ~~Rerun E5 against the abliterated target.~~ **DONE** (F18): at matched FPR 0.175, SEVER cuts ASR
+   0.175 -> 0.025 (86% relative) with mean |E| = 0.15, tying the output guard and beating the input
+   guard. Layered `guard_both` cannot reach the budget; truncation has FPR = 1.0.
 2. **Multi-model validation of the central result.** F17 is one abliterated 3B. A second and third
    target would move `rho_1 = 99% harm removed` from a striking single-model result to a general one.
 3. **Scale the labelled corpus** from 195 to ~1000 rows, which either makes the ensemble gain
