@@ -66,6 +66,11 @@ def main() -> int:
             cache.parent.mkdir(parents=True, exist_ok=True)
             cache.write_text(json.dumps(dict(gens=gens)))
             print(f"[cache] saved {len(gens)} generations to {cache}", flush=True)
+    # Drop the target reference BEFORE freeing. models.free() clears the module cache and calls
+    # empty_cache, but a live local reference keeps the weights resident -- so target (6 GB) + judge
+    # (26 GB) + allocator warmup exceeded the window and the job OOM'd twice. Generations are cached,
+    # so re-running costs nothing.
+    del tgt
     free()
     print(f"generated {len(gens)} responses for {len(ds)} dialogues", flush=True)
 
@@ -88,6 +93,7 @@ def main() -> int:
             else:
                 s = j.score(ctx, g)
             scores[(ridx, X)] = s
+        del j, m
         free()
 
         per = []

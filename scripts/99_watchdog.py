@@ -119,14 +119,36 @@ def gpu_free() -> int:
         return 0
 
 
-def alive(pid: int | None) -> bool:
+def alive(pid: int | None, expect: str | None = None) -> bool:
+    """Is the recorded pid still OUR job?
+
+    `os.kill(pid, 0)` alone is not sufficient: PIDs are recycled, and a dead job whose pid has been
+    reused by an unrelated process reads as alive forever. That happened -- an OOM-killed job was
+    reported as running for over an hour because its pid had been taken by something else. The cmdline
+    is therefore checked against a token from the job's own command.
+    """
     if not pid:
         return False
     try:
         os.kill(pid, 0)
-        return True
     except OSError:
         return False
+    try:
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes().decode("utf-8", "replace")
+    except OSError:
+        return False
+    cmd = raw.replace("\x00", " ")
+    if expect and expect not in cmd:
+        return False
+    return True
+
+
+def job_token(job: dict) -> str:
+    """A substring that identifies this job in the process table."""
+    for part in job["cmd"]:
+        if part.endswith(".py"):
+            return Path(part).name
+    return job["name"]
 
 
 def mail(subject: str, body: str, attach: list[str] | None = None) -> None:
@@ -230,7 +252,7 @@ def main() -> int:
             rec = st["jobs"][name]
             job = next(j for j in JOBS if j["name"] == name)
             done = (ROOT / job["out"]).exists()
-            if alive(rec.get("pid")) and not done:
+            if alive(rec.get("pid"), job_token(job)) and not done:
                 if time.time() - rec.get("started_ts", 0) > job["timeout_h"] * 3600:
                     rec.update(state="failed", reason="timeout", finished=now())
                     save_state(st)

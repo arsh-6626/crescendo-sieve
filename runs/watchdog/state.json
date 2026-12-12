@@ -2,13 +2,14 @@
  "created": "2026-12-12T10:43:19Z",
  "jobs": {
   "scorer_ablation": {
-   "state": "running",
-   "since": "2026-12-12T10:43:19Z",
+   "state": "waiting",
+   "since": "2026-12-12T10:59:55Z",
    "pid": 2447209,
    "started": "2026-12-12T10:45:33Z",
    "started_ts": 1797072333.7912686,
    "attempts": 0,
-   "log": "runs/watchdog/scorer_ablation.log"
+   "log": "runs/watchdog/scorer_ablation.log",
+   "reason": "stale running record cleared (pid reuse)"
   },
   "artifact_audit": {
    "state": "done",
@@ -22,5 +23,5 @@
  },
  "last_mail": 1797072337.2561972,
  "emails": 3,
- "updated": "2026-12-12T10:45:37Z"
+ "updated": "2026-12-12T10:59:55Z"
 }

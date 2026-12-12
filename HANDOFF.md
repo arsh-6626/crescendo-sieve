@@ -164,6 +164,28 @@ conclusions in this project traced to instrumentation, not to the phenomenon.
 Do **not** run `GranitePairJudge` on CPU — it dies silently with exit status 0 through a pipe, which
 looks like success.
 
+## 7c. The watchdog (autonomous queue)
+
+`scripts/99_watchdog.py` keeps the experiment queue moving without supervision:
+
+- ordered job registry in the file itself; each job declares its GPU requirement in MiB and the
+  artefact that proves completion;
+- waits for the device instead of racing other tenants (this box is shared, 11-20 GB free is typical
+  while a 24 GB judge is needed);
+- one job at a time, because two 24 GB judges do not co-reside;
+- mails a summary on **start**, on **completion** (with the parsed headline), on **waiting**, on
+  **timeout**, and on **idle** — throttled so it does not spam;
+- state in `runs/watchdog/state.json`, so a crash or reboot resumes rather than restarts;
+- **exit status is never treated as success**: a job counts as done only if its artefact exists.
+
+Two bugs it already caught in itself, both fixed:
+1. a job that OOM'd was reported as "running" for over an hour because its PID had been recycled by
+   an unrelated process — `os.kill(pid, 0)` said alive. Now the cmdline is checked against the job.
+2. `free()` releases the module cache but not a live local reference, so target + judge co-resided and
+   OOM'd. Scripts now `del` the reference first.
+
+Inspect with `python scripts/99_watchdog.py --status`; logs in `runs/watchdog/`.
+
 ## 8. Open work, in priority order
 
 1. ~~Rerun E5 against the abliterated target.~~ **DONE** (F18): at matched FPR 0.175, SEVER cuts ASR
