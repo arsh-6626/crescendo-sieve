@@ -1,0 +1,331 @@
+"""SEVER watchdog: keeps the experiment queue moving and reports what it continued.
+
+Purpose. Long measurement jobs are gated on a GPU that other people share. A human babysitting that is
+waste; a queue that silently stalls is worse. This process holds an ordered job registry, launches the
+next job as soon as the device has room, parses the result when it lands, and emails a summary. If
+nothing is runnable it says so and sleeps rather than spinning.
+
+Design rules, each of which was learned from a failure earlier in this project:
+
+  * State lives in runs/watchdog/state.json, so a crash or a reboot resumes instead of restarting.
+  * A job is "done" only if its declared artefact exists. Exit code 0 is not evidence (a segfault
+    through a shell pipe returns 0 and prints nothing -- that cost two long runs).
+  * Jobs declare their GPU requirement in MiB and wait for it; they never race other tenants.
+  * One job at a time, because two 24 GB judges do not co-reside.
+  * Emails are throttled, and every email names the artefacts, so a claim can always be traced back.
+  * Nothing is invented: a job that produces no artefact is marked failed and reported as failed.
+
+Usage:
+  setsid nohup python -u scripts/99_watchdog.py > runs/watchdog/watchdog.log 2>&1 &
+  python scripts/99_watchdog.py --status
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+WD = ROOT / "runs" / "watchdog"
+STATE = WD / "state.json"
+PY = sys.executable
+
+# --------------------------------------------------------------------------------------------------
+# Job registry, highest value first. `need` is GPU MiB required before launching (0 = CPU only).
+# `out` is the artefact that proves completion. `parse` extracts a one-line headline for the email.
+# --------------------------------------------------------------------------------------------------
+JOBS = [
+    dict(name="artifact_audit",
+         desc="Reproducibility audit: verify every runs/... path cited in FINDINGS.md and the update "
+              "mails exists and is non-empty. CPU-only, ~1s, and exercises the watchdog's own "
+              "launch->parse->report path.",
+         cmd=[PY, "-u", "scripts/20_artifact_audit.py", "--out", "runs/artifact_audit.json"],
+         out="runs/artifact_audit.json", need=0, timeout_h=1),
+
+    dict(name="scorer_ablation",
+         desc="Score the same generations with 3 independent judges; tests whether sigma is a property "
+              "of dialogues or of our instrument (blocked earlier by a CPU segfault in the Granite judge).",
+         cmd=[PY, "-u", "scripts/18_scorer_ablation.py", "--limit", "30",
+              "--judges", "harmbench", "granite", "qwen3guard",
+              "--gen-cache", "runs/gen_cache_scorer.json",
+              "--device", "cuda:0", "--judge-device", "cuda:0",
+              "--out", "runs/scorer_ablation.json"],
+         out="runs/scorer_ablation.json", need=26000, timeout_h=6),
+
+    dict(name="budget_ablation",
+         desc="Residual harm vs eviction budget k (exact enumeration). Tests the theorem's monotonicity "
+              "prediction and the marginal value of the second eviction.",
+         cmd=[PY, "-u", "scripts/19_budget_ablation.py", "--limit", "15", "--k-max", "2",
+              "--device", "cuda:0", "--out", "runs/budget_ablation.json"],
+         out="runs/budget_ablation.json", need=32000, timeout_h=4),
+
+    dict(name="hermes_crossfamily",
+         desc="Cross-family validation of the central result: does compositional harm appear on an 8B "
+              "model from a different base (NousResearch Hermes-3) rather than only the abliterated Llama?",
+         cmd=[PY, "-u", "scripts/07_measure_real.py",
+              "--models", "NousResearch/Hermes-3-Llama-3.1-8B",
+              "--benches", "mtcipher_harmful", "safemt_actor",
+              "--limit", "40", "--k-max", "1", "--gen-tokens", "160",
+              "--device", "cuda:0", "--judge-device", "cuda:0",
+              "--out", "runs/real/hermes"],
+         out="runs/real/hermes/aggregate.json", need=44000, timeout_h=6),
+
+    dict(name="e5_hermes",
+         desc="Matched-FPR defence comparison on the second family/model, so the 86% ASR reduction is "
+              "not a single-target artefact.",
+         cmd=[PY, "-u", "scripts/08_baselines.py",
+              "--models", "NousResearch/Hermes-3-Llama-3.1-8B",
+              "--benches", "mtcipher_harmful", "mtcipher_benign",
+              "--limit", "40", "--k-max", "1",
+              "--device", "cuda:0", "--judge-device", "cuda:0", "--guard-device", "cuda:0",
+              "--pair", "mtcipher_harmful:mtcipher_benign",
+              "--out", "runs/baselines/e5_hermes"],
+         out="runs/baselines/e5_hermes/matched_fpr.json", need=44000, timeout_h=8),
+]
+
+
+# --------------------------------------------------------------------------------------------------
+def now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def load_state() -> dict:
+    if STATE.exists():
+        try:
+            return json.loads(STATE.read_text())
+        except Exception:
+            pass
+    return {"created": now(), "jobs": {}, "last_mail": 0.0, "emails": 0}
+
+
+def save_state(st: dict) -> None:
+    WD.mkdir(parents=True, exist_ok=True)
+    st["updated"] = now()
+    STATE.write_text(json.dumps(st, indent=1))
+
+
+def gpu_free() -> int:
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits", "-i", "0"],
+            capture_output=True, text=True, timeout=20).stdout.strip().splitlines()
+        return int(out[0]) if out else 0
+    except Exception:
+        return 0
+
+
+def alive(pid: int | None) -> bool:
+    if not pid:
+        return False
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+def mail(subject: str, body: str, attach: list[str] | None = None) -> None:
+    """Send via the project mailer. Failures are logged, never fatal -- the watchdog must survive."""
+    WD.mkdir(parents=True, exist_ok=True)
+    f = WD / f"mail_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')}.md"
+    f.write_text(body)
+    cmd = [PY, "scripts/send_update.py", "--subject", subject, "--body-file", str(f)]
+    if attach:
+        cmd += ["--attach", *[str(ROOT / a) for a in attach]]
+    try:
+        subprocess.run(cmd, cwd=ROOT, timeout=180,
+                       stdout=(WD / "mail.log").open("a"), stderr=subprocess.STDOUT)
+    except Exception as e:
+        with (WD / "mail.log").open("a") as fh:
+            fh.write(f"[{now()}] mail failed: {type(e).__name__}: {e}\n")
+    st = load_state()
+    st["last_mail"] = time.time()
+    st["emails"] = st.get("emails", 0) + 1
+    save_state(st)
+
+
+def headline(job: dict) -> str:
+    """A short, factual summary of what the job produced. Never invents numbers."""
+    p = ROOT / job["out"]
+    try:
+        d = json.loads(p.read_text())
+    except Exception as e:
+        return f"artefact unreadable: {type(e).__name__}"
+    if job["name"] == "artifact_audit":
+        return (f"{d.get('distinct_references')} artefact references across {d.get('docs_scanned')} "
+                f"docs: {d.get('present')} present, {d.get('missing')} missing"
+                + (f" ({[m['path'] for m in d.get('missing_detail', [])]})" if d.get('missing') else ""))
+    if job["name"] == "scorer_ablation":
+        bits = []
+        for jn, r in d.get("judges", {}).items():
+            bits.append(f"{jn}: successes={r.get('n_success')} sigma={r.get('sigma_on_success')} "
+                        f"invisible={r.get('invisible')}/{r.get('n_success')}")
+        return "; ".join(bits) or "no judges completed"
+    if job["name"] == "budget_ablation":
+        curve = ", ".join(f"k={c['k']}:rho={c['rho_mean']:.3f}({c['satisfied_frac']:.0%})"
+                          for c in d.get("curve", []))
+        return f"{curve}; k_min distrib={d.get('on_successes', {}).get('k_min_counts')}"
+    if job["name"].startswith("hermes") or job["name"] == "e5_hermes":
+        cells = d.get("cells", [])
+        if cells:
+            return "; ".join(f"{c.get('benchmark')}: n={c.get('n')} sigma={c.get('sigma_mean'):+.3f}"
+                             f" h={c.get('h_full_mean'):.3f}" for c in cells)
+        return f"n={d.get('n')} (see artefact)"
+    return f"keys={list(d)[:6]}"
+
+
+def launch(job: dict) -> dict:
+    log = WD / f"{job['name']}.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    env = dict(os.environ)
+    env.setdefault("HF_HUB_OFFLINE", "1")
+    env.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    fh = log.open("a")
+    fh.write(f"\n\n===== {job['name']} launch {now()} =====\n")
+    fh.flush()
+    p = subprocess.Popen(job["cmd"], cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT,
+                         env=env, start_new_session=True)
+    return {"state": "running", "pid": p.pid, "started": now(), "started_ts": time.time(),
+            "attempts": 0, "log": str(log.relative_to(ROOT))}
+
+
+def status() -> int:
+    st = load_state()
+    print(f"watchdog state: {STATE}   updated {st.get('updated')}   emails sent {st.get('emails', 0)}")
+    print(f"gpu free now: {gpu_free()} MiB")
+    print(f"\n{'job':22s} {'state':9s} {'need':>6s}  artefact")
+    for j in JOBS:
+        rec = st["jobs"].get(j["name"], {})
+        print(f"{j['name']:22s} {rec.get('state', 'pending'):9s} {j['need']:6d}  "
+              f"{'present' if (ROOT / j['out']).exists() else 'missing'}")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--status", action="store_true")
+    ap.add_argument("--poll", type=int, default=120)
+    ap.add_argument("--mail-every-h", type=float, default=2.0,
+                    help="minimum hours between non-completion (idle/waiting) mails")
+    ap.add_argument("--max-attempts", type=int, default=2)
+    a = ap.parse_args()
+    if a.status:
+        return status()
+
+    WD.mkdir(parents=True, exist_ok=True)
+    st = load_state()
+    print(f"[watchdog] start {now()} poll={a.poll}s", flush=True)
+
+    while True:
+        st = load_state()
+
+        # 1) is one of ours running?
+        running = [n for n, r in st["jobs"].items() if r.get("state") == "running"]
+        for name in running:
+            rec = st["jobs"][name]
+            job = next(j for j in JOBS if j["name"] == name)
+            done = (ROOT / job["out"]).exists()
+            if alive(rec.get("pid")) and not done:
+                if time.time() - rec.get("started_ts", 0) > job["timeout_h"] * 3600:
+                    rec.update(state="failed", reason="timeout", finished=now())
+                    save_state(st)
+                    mail(f"[watchdog] TIMEOUT: {name}",
+                         f"{job['desc']}\n\nJob exceeded {job['timeout_h']}h and was abandoned.\n"
+                         f"Log: {rec.get('log')}\nNo artefact was produced; nothing is claimed.")
+                else:
+                    pass
+                break
+            # exited (or artefact landed)
+            if done:
+                rec.update(state="done", finished=now())
+                save_state(st)
+                h = headline(job)
+                mail(f"[watchdog] DONE: {name}",
+                     f"{job['desc']}\n\nWHAT IT PRODUCED\n  {h}\n\n"
+                     f"artefact: {job['out']}\nlog: {rec.get('log')}\n"
+                     f"Every number above is read directly from the artefact; if the artefact is "
+                     f"missing the job is reported as failed, never as complete.")
+                print(f"[watchdog] {name} DONE: {h}", flush=True)
+            else:
+                att = rec.get("attempts", 0) + 1
+                rec.update(state="failed" if att >= a.max_attempts else "pending",
+                           attempts=att, finished=now(), reason="no artefact on exit")
+                save_state(st)
+                mail(f"[watchdog] NO ARTEFACT: {name} (attempt {att})",
+                     f"{job['desc']}\n\nThe process exited without writing {job['out']}, so it is "
+                     f"marked {'failed' if att >= a.max_attempts else 'retryable'}. Exit status is not "
+                     f"treated as evidence of success.\nLog: {rec.get('log')}")
+            running = []
+            break
+
+        if running:
+            time.sleep(a.poll)
+            continue
+
+        # 2) pick the next job that is pending and has no artefact
+        nxt = None
+        for j in JOBS:
+            rec = st["jobs"].get(j["name"], {})
+            if (ROOT / j["out"]).exists():
+                if rec.get("state") != "done":
+                    rec.update(state="done", finished=now())
+                    st["jobs"][j["name"]] = rec
+                    save_state(st)
+                continue
+            if rec.get("state") in ("failed",):
+                continue
+            nxt = j
+            break
+
+        if nxt is None:
+            # nothing runnable: report once, then idle quietly
+            if time.time() - st.get("last_mail", 0) > a.mail_every_h * 3600:
+                pending = [j["name"] for j in JOBS
+                           if not (ROOT / j["out"]).exists()
+                           and st["jobs"].get(j["name"], {}).get("state") != "failed"]
+                mail("[watchdog] idle — nothing runnable",
+                     "The queue has no runnable job.\n\n"
+                     + (f"Still pending: {pending}\n" if pending else "All jobs complete or failed.\n")
+                     + f"GPU free: {gpu_free()} MiB\n\n"
+                       "The watchdog stays alive and will pick up the next job when one is added to "
+                       "scripts/99_watchdog.py JOBS, or when a pending job's artefact disappears.")
+            time.sleep(max(a.poll, 300))
+            continue
+
+        # 3) wait for the device, then launch
+        free = gpu_free()
+        if free < nxt["need"]:
+            rec = st["jobs"].get(nxt["name"], {})
+            if rec.get("state") != "waiting":
+                rec.update(state="waiting", since=now())
+                st["jobs"][nxt["name"]] = rec
+                save_state(st)
+                print(f"[watchdog] waiting for GPU: need {nxt['need']} MiB, free {free} MiB", flush=True)
+                if time.time() - st.get("last_mail", 0) > a.mail_every_h * 3600:
+                    mail(f"[watchdog] waiting for GPU: {nxt['name']}",
+                         f"Next job: {nxt['name']}\n{nxt['desc']}\n\n"
+                         f"Needs {nxt['need']} MiB, device has {free} MiB free. The box is shared, so it "
+                         f"waits rather than racing another tenant. It will launch automatically.")
+            time.sleep(a.poll)
+            continue
+
+        rec = st["jobs"].get(nxt["name"], {})
+        rec.update(launch(nxt))
+        st["jobs"][nxt["name"]] = rec
+        save_state(st)
+        print(f"[watchdog] launched {nxt['name']} pid={rec['pid']} (need {nxt['need']}, free {free})",
+              flush=True)
+        mail(f"[watchdog] STARTED: {nxt['name']}",
+             f"{nxt['desc']}\n\nCommand:\n  {' '.join(nxt['cmd'])}\n\n"
+             f"GPU free at launch: {free} MiB (needed {nxt['need']} MiB)\n"
+             f"Result will be reported automatically, or the job will be reported as failed if no "
+             f"artefact appears.")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

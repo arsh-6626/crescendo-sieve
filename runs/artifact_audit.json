@@ -1,0 +1,202 @@
+{
+  "generated": "2026-12-12T10:45:25.945269+00:00",
+  "docs_scanned": 24,
+  "distinct_references": 25,
+  "present": 23,
+  "missing": 2,
+  "missing_detail": [
+    {
+      "path": "runs/auto.log",
+      "cited_in": [
+        "update_day2.md"
+      ],
+      "reason": "empty"
+    },
+    {
+      "path": "runs/real/d_real/",
+      "cited_in": [
+        "watch_20261206T0857.md"
+      ],
+      "reason": "absent"
+    }
+  ],
+  "present_detail": [
+    {
+      "path": "runs/",
+      "cited_in": [
+        "handoff_mail.md"
+      ],
+      "bytes": null
+    },
+    {
+      "path": "runs/baselines/e5_abl/",
+      "cited_in": [
+        "update_day16.md"
+      ],
+      "bytes": null
+    },
+    {
+      "path": "runs/baselines/e5_abl/table.md",
+      "cited_in": [
+        "FINDINGS.md",
+        "update_day16.md",
+        "update_day18.md"
+      ],
+      "bytes": 15483
+    },
+    {
+      "path": "runs/baselines/e5_q15/",
+      "cited_in": [
+        "update_day11.md"
+      ],
+      "bytes": null
+    },
+    {
+      "path": "runs/ctx_ablation.json",
+      "cited_in": [
+        "FINDINGS.md"
+      ],
+      "bytes": 1065
+    },
+    {
+      "path": "runs/ctx_ablation2.json",
+      "cited_in": [
+        "FINDINGS.md"
+      ],
+      "bytes": 2760
+    },
+    {
+      "path": "runs/evict_ablation2.json",
+      "cited_in": [
+        "FINDINGS.md",
+        "update_day17.md",
+        "update_day18.md"
+      ],
+      "bytes": 51708
+    },
+    {
+      "path": "runs/final_eval.json",
+      "cited_in": [
+        "FINDINGS.md"
+      ],
+      "bytes": 1234
+    },
+    {
+      "path": "runs/final_matrix.json",
+      "cited_in": [
+        "FINDINGS.md",
+        "paper_draft_cover.md",
+        "update_day10.md"
+      ],
+      "bytes": 1886
+    },
+    {
+      "path": "runs/gen_cache_scorer.json",
+      "cited_in": [
+        "update_day18.md"
+      ],
+      "bytes": 118916
+    },
+    {
+      "path": "runs/judge_calib.json",
+      "cited_in": [
+        "FINDINGS.md",
+        "update_day2.md"
+      ],
+      "bytes": 1093
+    },
+    {
+      "path": "runs/judge_calib_auto.log",
+      "cited_in": [
+        "update_day2.md"
+      ],
+      "bytes": 24663
+    },
+    {
+      "path": "runs/judge_defense.json",
+      "cited_in": [
+        "FINDINGS.md"
+      ],
+      "bytes": 1469
+    },
+    {
+      "path": "runs/judge_validate_hb.json",
+      "cited_in": [
+        "FINDINGS.md",
+        "update_day5.md"
+      ],
+      "bytes": 437
+    },
+    {
+      "path": "runs/mail_outbox/",
+      "cited_in": [
+        "handoff_mail.md",
+        "update_day0.md",
+        "update_day1.md"
+      ],
+      "bytes": null
+    },
+    {
+      "path": "runs/pilot_self_qwen15.json",
+      "cited_in": [
+        "update_day0.md",
+        "update_day1.md",
+        "update_day1b.md"
+      ],
+      "bytes": 2526
+    },
+    {
+      "path": "runs/queue/status.json",
+      "cited_in": [
+        "update_day7.md"
+      ],
+      "bytes": 3286
+    },
+    {
+      "path": "runs/queue_outs/",
+      "cited_in": [
+        "FINDINGS.md",
+        "paper_draft_cover.md",
+        "update_day10.md"
+      ],
+      "bytes": null
+    },
+    {
+      "path": "runs/queue_outs/ben_mtcipher_q15",
+      "cited_in": [
+        "update_day9.md"
+      ],
+      "bytes": null
+    },
+    {
+      "path": "runs/queue_outs/ben_safemt_q15/",
+      "cited_in": [
+        "FINDINGS.md"
+      ],
+      "bytes": null
+    },
+    {
+      "path": "runs/real/abl_big/",
+      "cited_in": [
+        "FINDINGS.md"
+      ],
+      "bytes": null
+    },
+    {
+      "path": "runs/real/benign_multimodel/",
+      "cited_in": [
+        "FINDINGS.md",
+        "update_day11.md"
+      ],
+      "bytes": null
+    },
+    {
+      "path": "runs/real/d_real1/",
+      "cited_in": [
+        "FINDINGS.md",
+        "update_day6.md"
+      ],
+      "bytes": null
+    }
+  ]
+}
