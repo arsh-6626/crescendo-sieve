@@ -13,10 +13,17 @@
   },
   "budget_ablation": {
    "state": "waiting",
-   "since": "2026-12-14T14:54:50Z"
+   "since": "2026-12-14T14:59:16Z",
+   "pid": 1455778,
+   "started": "2026-12-14T14:56:53Z",
+   "started_ts": 1797260213.6518908,
+   "attempts": 0,
+   "log": "runs/watchdog/budget_ablation.log",
+   "finished": "2026-12-14T14:59:13Z",
+   "reason": "GPU out of memory (deferred, not counted as a failure)"
   }
  },
- "last_mail": 1797260093.621301,
- "emails": 1,
- "updated": "2026-12-14T14:54:53Z"
+ "last_mail": 1797260217.0918808,
+ "emails": 2,
+ "updated": "2026-12-14T14:59:16Z"
 }

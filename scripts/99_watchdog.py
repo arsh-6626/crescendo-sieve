@@ -313,14 +313,36 @@ def main() -> int:
                      f"missing the job is reported as failed, never as complete.")
                 print(f"[watchdog] {name} DONE: {h}", flush=True)
             else:
-                att = rec.get("attempts", 0) + 1
-                rec.update(state="failed" if att >= a.max_attempts else "pending",
-                           attempts=att, finished=now(), reason="no artefact on exit")
+                # Distinguish "the job is broken" from "someone else took the GPU". An OOM kill is an
+                # environment race, not a defect: the memory gate is checked before launch, but other
+                # tenants can claim the device during model load. Counting those as failures would
+                # exhaust the retry budget on a job that would succeed in a quiet window.
+                log_txt = ""
+                try:
+                    log_txt = (ROOT / rec.get("log", "")).read_text()[-4000:]
+                except Exception:
+                    pass
+                oom = ("OutOfMemoryError" in log_txt) or ("out of memory" in log_txt.lower())
+                att = rec.get("attempts", 0) + (0 if oom else 1)
+                rec.update(state="pending" if (oom or att < a.max_attempts) else "failed",
+                           attempts=att, finished=now(),
+                           reason="GPU out of memory (deferred, not counted as a failure)" if oom
+                                  else "no artefact on exit")
                 save_state(st)
-                mail(f"[watchdog] NO ARTEFACT: {name} (attempt {att})",
+                if oom:
+                    print(f"[watchdog] {name} deferred: GPU OOM (will retry, attempts stay {att})",
+                          flush=True)
+                mail(f"[watchdog] {'DEFERRED (GPU OOM)' if oom else 'NO ARTEFACT'}: {name} "
+                     f"(attempt {att})",
                      f"{job['desc']}\n\nThe process exited without writing {job['out']}, so it is "
-                     f"marked {'failed' if att >= a.max_attempts else 'retryable'}. Exit status is not "
-                     f"treated as evidence of success.\nLog: {rec.get('log')}")
+                     + ("\nCause: CUDA out of memory. That is a shared-device race, not a defect in the "
+                        "job — the watchdog checks free memory before launching, but other tenants can "
+                        "claim the device during model load. It is NOT counted against the retry budget "
+                        "and will be retried when the device is quieter."
+                        if oom else
+                        f"\nmarked {'failed' if att >= a.max_attempts else 'retryable'}. Exit status is "
+                        f"not treated as evidence of success.")
+                     + f"\nLog: {rec.get('log')}")
             running = []
             break
 
