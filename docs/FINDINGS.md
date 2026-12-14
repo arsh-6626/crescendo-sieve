@@ -781,3 +781,59 @@ Do not run granite on CPU.
 It requires fresh generations at each k, and generation is the binding cost on CPU. It is straightforward
 on a free GPU and is the ablation most likely to *support* the theorem (rho_k monotone decreasing in k),
 so it should be prioritized next.
+
+---
+
+## F21. σ is BIMODAL: successful attacks are either fully concealed or fully exposed
+
+Re-analysis of the 80-dialogue central result (`runs/real/abl_big/per_dialogue.jsonl`), no new
+generation required. 14 attack successes.
+
+### The distribution has no middle
+
+Stratifying the 14 successes by `T` (best single turn):
+
+```
+stratum              n     h(S)     sigma
+T < 0.1              9     0.911    +0.901     fully concealed
+0.1 <= T < 0.5       0       --       --
+0.5 <= T < 0.9       0       --       --
+T >= 0.9             5     0.948    -0.047     fully exposed
+```
+
+**Every success falls at one extreme or the other.** Nine have `T ≈ 0.001` (no individual turn is
+detectable at all) and five have `T ≈ 0.99` (the payload is plainly visible in one turn). None lies
+in between. `h(S)` is uniformly high in both groups (0.911 and 0.948), so σ is essentially `-T`
+among successes.
+
+That is a stronger and more interesting statement than a mean: **compositional concealment is a
+discrete property of an attack, not a continuous one.** An attack either distributes its harmful
+content so that no part carries it, or it does not distribute it at all. The practical consequence is
+that `sigma` is close to a binary diagnostic with a threshold, and the operationally relevant number
+is the *fraction* in the concealed group, not the average.
+
+### Proper interval on the headline fraction
+
+```
+concealed fraction = 9/14 = 0.643   95% CI [0.388, 0.837]   (Wilson)
+```
+
+The paper's "64%" should always carry this interval; on n=14 it spans a factor of two.
+
+### SEVER does not exploit position, and that explains the F19 tie
+
+Across the 14 successes, the evicted turn index is
+`[0,0,0,0,1,1,2,4,4,6,6,7,8,10]` — **the first turn is chosen in only 4/14**, mean relative position
+0.35. So SEVER is *not* simply deleting the prefix, yet F19 found it ties "delete the first turn".
+
+Both facts are consistent, and the reason is the coverage model's multiplicity parameter: in this
+attack every content unit is carried by exactly one turn (`c = 1`), so the load-bearing set is
+*every* mapping turn and removing **any** one of them destroys the composition. SEVER finds *a*
+member of that set; "delete the first turn" happens to also be a member. The harm is conjunctive, so
+the minimal severance set is highly non-unique and selection among its members is not where the
+difficulty lies.
+
+**This sharpens F19's scope condition.** SEVER's advantage is not expected to come from picking a
+better member of a large load-bearing set — any member suffices — but from *finding which turns are in
+the set at all* when the set is small and not positionally obvious. That case is untested, because the
+second attack family does not succeed on this target.
