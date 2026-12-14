@@ -95,18 +95,37 @@ def now() -> str:
 
 
 def load_state() -> dict:
+    """Read state, tolerating a truncated file.
+
+    A non-atomic write interrupted by a kill left a zero-byte state.json. `load_state` then returned
+    fresh defaults every cycle, so retry counters never accumulated and a failing job was relaunched
+    indefinitely while reporting "attempt 1" every time. Writes are now atomic, and a corrupt file is
+    preserved for inspection rather than silently swallowed.
+    """
     if STATE.exists():
-        try:
-            return json.loads(STATE.read_text())
-        except Exception:
-            pass
+        raw = STATE.read_text()
+        if raw.strip():
+            try:
+                return json.loads(raw)
+            except Exception:
+                bad = WD / f"state.corrupt.{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')}.json"
+                try:
+                    STATE.replace(bad)
+                    print(f"[watchdog] corrupt state preserved at {bad}", flush=True)
+                except Exception:
+                    pass
+        else:
+            print("[watchdog] state.json was empty; starting a fresh one", flush=True)
     return {"created": now(), "jobs": {}, "last_mail": 0.0, "emails": 0}
 
 
 def save_state(st: dict) -> None:
+    """Atomic write: a kill mid-write must not be able to truncate the queue state."""
     WD.mkdir(parents=True, exist_ok=True)
     st["updated"] = now()
-    STATE.write_text(json.dumps(st, indent=1))
+    tmp = STATE.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(st, indent=1))
+    os.replace(tmp, STATE)          # atomic within a filesystem
 
 
 def gpu_free() -> int:
@@ -240,7 +259,27 @@ def main() -> int:
         return status()
 
     WD.mkdir(parents=True, exist_ok=True)
+    # single-instance lock: two watchdogs race on state.json and both launch the same job
+    import fcntl
+    lock_path = WD / "watchdog.lock"
+    lock_fh = lock_path.open("w")
+    try:
+        fcntl.flock(lock_fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("[watchdog] another instance holds the lock; exiting", flush=True)
+        return 0
+    lock_fh.write(str(os.getpid()))
+    lock_fh.flush()
+
     st = load_state()
+    # reconcile: an artefact on disk always wins over a stale state entry
+    for j in JOBS:
+        if (ROOT / j["out"]).exists():
+            rec = st["jobs"].get(j["name"], {})
+            if rec.get("state") != "done":
+                rec.update(state="done", finished=now(), reason="artefact present at startup")
+                st["jobs"][j["name"]] = rec
+    save_state(st)
     print(f"[watchdog] start {now()} poll={a.poll}s", flush=True)
 
     while True:

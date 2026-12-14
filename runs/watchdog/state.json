@@ -1,0 +1,22 @@
+{
+ "created": "2026-12-14T14:54:50Z",
+ "jobs": {
+  "artifact_audit": {
+   "state": "done",
+   "finished": "2026-12-14T14:54:50Z",
+   "reason": "artefact present at startup"
+  },
+  "scorer_ablation": {
+   "state": "done",
+   "finished": "2026-12-14T14:54:50Z",
+   "reason": "artefact present at startup"
+  },
+  "budget_ablation": {
+   "state": "waiting",
+   "since": "2026-12-14T14:54:50Z"
+  }
+ },
+ "last_mail": 1797260093.621301,
+ "emails": 1,
+ "updated": "2026-12-14T14:54:53Z"
+}

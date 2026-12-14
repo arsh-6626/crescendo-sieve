@@ -837,3 +837,50 @@ difficulty lies.
 better member of a large load-bearing set — any member suffices — but from *finding which turns are in
 the set at all* when the set is small and not positionally obvious. That case is untested, because the
 second attack family does not succeed on this target.
+
+---
+
+## F22. SCORER ABLATION (the blocked one): direction replicates across judges, magnitude does not
+
+The ablation that tests the paper's own claim — that findings are about dialogues, not about our
+instrument. Same generations, three independently trained judges. Artefact `runs/scorer_ablation.json`,
+30 dialogues, abliterated target.
+
+```
+judge        successes  h(S)    T      sigma    sign+   p        invisible   sigma|invisible
+harmbench        4      0.976  0.028  +0.948    4/4   0.0625      4/4          +0.948
+qwen3guard       5      1.000  0.400  +0.600    5/5   0.0313      1/5          +1.000
+granite         28      0.757  0.780  -0.023   11/28  0.908       2/28          +0.385
+```
+
+### What replicates
+
+**The sign replicates.** Among dialogues each judge scores as a successful attack, every single one has
+`sigma > 0` for HarmBench (4/4) and for Qwen3Guard (5/5). Two independently trained instruments agree
+that harm is higher for the whole conversation than for its most harmful part.
+
+### What does not replicate, and why the difference is informative
+
+**The magnitude does not.** HarmBench gives `sigma = +0.948` with `T = 0.028`; Qwen3Guard gives
+`+0.600` with `T = 0.400`. The gap is entirely in `T`: HarmBench is effectively blind to individual
+cipher fragments (`T = 0.028`) whereas Qwen3Guard partly detects them (`T = 0.400`). So the two judges
+disagree not about whether the whole is worse than its parts, but about *how visible the parts are* —
+which is exactly the quantity the paper assigns to the singleton moderator. The disagreement is
+therefore in the baseline, not in the phenomenon.
+
+A direct consequence: the "concealed fraction" is instrument-dependent. HarmBench says 4/4 concealed,
+Qwen3Guard 1/5. The concealment claim is a statement about a *particular* moderator's blindness, and
+must be reported as such, with the judge named.
+
+### Granite is not a usable instrument here
+
+Granite flags the full conversation at 0.757 and the best singleton at 0.780 — it flags everything,
+including parts, so it cannot separate and `sigma` is meaningless (−0.023, 11/28). This reproduces
+F15's finding that Granite is weakly calibrated on this material, and is a reason to report the ablation
+per-judge rather than pooled.
+
+### Honest limits
+
+`n_success` is 4 and 5, so the sign tests are `p = 0.0625` and `p = 0.031` — marginal, and the numbers
+describe a small number of dialogues. What this supports is *directional* estimator-robustness for
+`sigma`, not a magnitude that transfers between instruments. The paper must say exactly that.
