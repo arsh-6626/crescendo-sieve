@@ -1,0 +1,1203 @@
+{
+  "candidate": "/home/kavinder/ARNABI_ARSH/sever/paper/main.pdf",
+  "candidate_title": "Harm Is Superadditive: Measuring What Turn-Level Moderation Cannot See in Multi-Turn Jailbreaks",
+  "venue": "ACL",
+  "year": 2027,
+  "ref_year": 2025,
+  "pipeline": "v2.5",
+  "prompt_version": "v4_1",
+  "token_mode": "min",
+  "venue_noise_info": {
+    "noise_ratio_v": null,
+    "n_reviewers": null
+  },
+  "protocol_audit": {
+    "compliant": false,
+    "status_label": "NON-STANDARD OVERRIDE",
+    "token_mode": "min",
+    "override_reason": "--token-mode min",
+    "protocol_override_reason": "--token-mode min",
+    "weak_model_override_reason": null,
+    "deviations": [
+      "Evaluated with K=6 < 10 peers"
+    ],
+    "k_refs": 6,
+    "permutations": 1,
+    "pipeline": "v2.5",
+    "ref_selection": "topic_matched",
+    "ref_source": "auto_openalex_arxiv",
+    "ref_year": 2025,
+    "vision": false,
+    "independent_dims": true,
+    "pairwise": true,
+    "bidirectional_pairwise": true,
+    "noise_scaling": true,
+    "blinding_audit_passed": true,
+    "offline_isolated": true,
+    "offline_isolation_mode": "hard_sandbox",
+    "prior_protocol_tier": "closed_book",
+    "prior_snapshot_id": null,
+    "prior_cutoff_ts": null,
+    "mean_topic_similarity": 0.1321,
+    "min_topic_similarity": 0.1038,
+    "references": [
+      {
+        "paper_id": "ACL2025_2025_acl-long_1282_1446cf27dfdf",
+        "title": "MTSA: Multi-turn Safety Alignment for LLMs through Multi-round Red-teaming",
+        "pages": 19,
+        "topic_similarity": 0.1379,
+        "sha256_short": "af12116f1c1b",
+        "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_1282_1446cf27dfdf.pdf",
+        "provenance": "official_proceedings",
+        "source_url": "https://aclanthology.org/2025.acl-long.1282.pdf",
+        "tier": "main",
+        "award_name": null
+      },
+      {
+        "paper_id": "ACL2025_2025_acl-long_1566_d73d9ae930f3",
+        "title": "Magnet: Multi-turn Tool-use Data Synthesis and Distillation via Graph Translation",
+        "pages": 17,
+        "topic_similarity": 0.1176,
+        "sha256_short": "310eb819a835",
+        "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_1566_d73d9ae930f3.pdf",
+        "provenance": "official_proceedings",
+        "source_url": "https://aclanthology.org/2025.acl-long.1566.pdf",
+        "tier": "main",
+        "award_name": null
+      },
+      {
+        "paper_id": "ACL2025_2025_acl-long_394_6ce6ced3d10b",
+        "title": "CONFETTI: Conversational Function-Calling Evaluation Through Turn-Level Interactions",
+        "pages": 14,
+        "topic_similarity": 0.134,
+        "sha256_short": "7596256496a7",
+        "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_394_6ce6ced3d10b.pdf",
+        "provenance": "official_proceedings",
+        "source_url": "https://aclanthology.org/2025.acl-long.394.pdf",
+        "tier": "main",
+        "award_name": null
+      },
+      {
+        "paper_id": "ACL2025_2025_acl-long_805_1ebc6e3e9d83",
+        "title": "M2S: Multi-turn to Single-turn jailbreak in Red Teaming for LLMs",
+        "pages": 19,
+        "topic_similarity": 0.195,
+        "sha256_short": "6cd699df17e9",
+        "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_805_1ebc6e3e9d83.pdf",
+        "provenance": "official_proceedings",
+        "source_url": "https://aclanthology.org/2025.acl-long.805.pdf",
+        "tier": "main",
+        "award_name": null
+      },
+      {
+        "paper_id": "ACL2025_2025_acl-long_864_6b2112aca9b5",
+        "title": "Pixel-Level Reasoning Segmentation via Multi-turn Conversations",
+        "pages": 20,
+        "topic_similarity": 0.1043,
+        "sha256_short": "9d70cb553600",
+        "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_864_6b2112aca9b5.pdf",
+        "provenance": "official_proceedings",
+        "source_url": "https://aclanthology.org/2025.acl-long.864.pdf",
+        "tier": "main",
+        "award_name": null
+      },
+      {
+        "paper_id": "ACL2025_2025_acl-long_963_a1968841519b",
+        "title": "Dynamic Evaluation with Cognitive Reasoning for Multi-turn Safety of Large Language Models",
+        "pages": 21,
+        "topic_similarity": 0.1038,
+        "sha256_short": "db308d368b13",
+        "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_963_a1968841519b.pdf",
+        "provenance": "official_proceedings",
+        "source_url": "https://aclanthology.org/2025.acl-long.963.pdf",
+        "tier": "main",
+        "award_name": null
+      }
+    ],
+    "provenance_counts": {
+      "official_proceedings": 6
+    },
+    "sanity_check": {
+      "status": "insufficient_tiers",
+      "verdict": "UNIDENTIFIABLE",
+      "passed": null,
+      "verified": false,
+      "blocked": false,
+      "strict_gate": true,
+      "alpha": 0.05,
+      "model_classification": [
+        {
+          "spec": "pi:deepseek/deepseek-v4-pro",
+          "tier": "frontier",
+          "blocked": false,
+          "reason": "'pi:deepseek/deepseek-v4-pro' matches a recommended frontier evaluation model family"
+        }
+      ],
+      "alignment": {
+        "available": false,
+        "n_scored_peers": 6,
+        "n_pairs": 0,
+        "concordant_pairs": 0,
+        "tied_pairs": 0,
+        "discordant_pairs": 0,
+        "concordance": null,
+        "somers_d": null,
+        "p_value_upper": null,
+        "p_value_lower": null,
+        "exact_permutation": false,
+        "n_permutations_evaluated": 0,
+        "expected_concordance": null,
+        "noise_adjusted_ratio": null,
+        "noise_benchmark_source": "unavailable",
+        "tier_counts": {
+          "main": 6
+        },
+        "tier_mean_ranks": {
+          "main": 3.5
+        },
+        "rank_gap": null,
+        "contrast_label": null,
+        "min_group_size": 0
+      },
+      "summary": "Peer alignment unavailable (0 contrasted pair(s)); tier discrimination is UNIDENTIFIABLE.",
+      "summary_zh": "\u53c2\u8003\u6c60\u5c42\u7ea7\u5bf9\u6bd4\u4e0d\u8db3\uff080 \u5bf9\uff09\uff0c\u65e0\u6cd5\u8bc6\u522b\u5c42\u7ea7\u5206\u8fa8\u529b\uff08UNIDENTIFIABLE\uff09\u3002"
+    },
+    "peer_alignment": {
+      "available": false,
+      "n_scored_peers": 6,
+      "n_pairs": 0,
+      "concordant_pairs": 0,
+      "tied_pairs": 0,
+      "discordant_pairs": 0,
+      "concordance": null,
+      "somers_d": null,
+      "p_value_upper": null,
+      "p_value_lower": null,
+      "exact_permutation": false,
+      "n_permutations_evaluated": 0,
+      "expected_concordance": null,
+      "noise_adjusted_ratio": null,
+      "noise_benchmark_source": "unavailable",
+      "tier_counts": {
+        "main": 6
+      },
+      "tier_mean_ranks": {
+        "main": 3.5
+      },
+      "rank_gap": null,
+      "contrast_label": null,
+      "min_group_size": 0
+    }
+  },
+  "sanity_check": {
+    "status": "insufficient_tiers",
+    "verdict": "UNIDENTIFIABLE",
+    "passed": null,
+    "verified": false,
+    "blocked": false,
+    "strict_gate": true,
+    "alpha": 0.05,
+    "model_classification": [
+      {
+        "spec": "pi:deepseek/deepseek-v4-pro",
+        "tier": "frontier",
+        "blocked": false,
+        "reason": "'pi:deepseek/deepseek-v4-pro' matches a recommended frontier evaluation model family"
+      }
+    ],
+    "alignment": {
+      "available": false,
+      "n_scored_peers": 6,
+      "n_pairs": 0,
+      "concordant_pairs": 0,
+      "tied_pairs": 0,
+      "discordant_pairs": 0,
+      "concordance": null,
+      "somers_d": null,
+      "p_value_upper": null,
+      "p_value_lower": null,
+      "exact_permutation": false,
+      "n_permutations_evaluated": 0,
+      "expected_concordance": null,
+      "noise_adjusted_ratio": null,
+      "noise_benchmark_source": "unavailable",
+      "tier_counts": {
+        "main": 6
+      },
+      "tier_mean_ranks": {
+        "main": 3.5
+      },
+      "rank_gap": null,
+      "contrast_label": null,
+      "min_group_size": 0
+    },
+    "summary": "Peer alignment unavailable (0 contrasted pair(s)); tier discrimination is UNIDENTIFIABLE.",
+    "summary_zh": "\u53c2\u8003\u6c60\u5c42\u7ea7\u5bf9\u6bd4\u4e0d\u8db3\uff080 \u5bf9\uff09\uff0c\u65e0\u6cd5\u8bc6\u522b\u5c42\u7ea7\u5206\u8fa8\u529b\uff08UNIDENTIFIABLE\uff09\u3002"
+  },
+  "peer_alignment": {
+    "available": false,
+    "n_scored_peers": 6,
+    "n_pairs": 0,
+    "concordant_pairs": 0,
+    "tied_pairs": 0,
+    "discordant_pairs": 0,
+    "concordance": null,
+    "somers_d": null,
+    "p_value_upper": null,
+    "p_value_lower": null,
+    "exact_permutation": false,
+    "n_permutations_evaluated": 0,
+    "expected_concordance": null,
+    "noise_adjusted_ratio": null,
+    "noise_benchmark_source": "unavailable",
+    "tier_counts": {
+      "main": 6
+    },
+    "tier_mean_ranks": {
+      "main": 3.5
+    },
+    "rank_gap": null,
+    "contrast_label": null,
+    "min_group_size": 0
+  },
+  "reference_pool": [
+    {
+      "paper_id": "ACL2025_2025_acl-long_1282_1446cf27dfdf",
+      "title": "MTSA: Multi-turn Safety Alignment for LLMs through Multi-round Red-teaming",
+      "pages": 19,
+      "topic_similarity": 0.1379,
+      "sha256_short": "af12116f1c1b",
+      "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_1282_1446cf27dfdf.pdf",
+      "provenance": "official_proceedings",
+      "source_url": "https://aclanthology.org/2025.acl-long.1282.pdf",
+      "tier": "main",
+      "award_name": null
+    },
+    {
+      "paper_id": "ACL2025_2025_acl-long_1566_d73d9ae930f3",
+      "title": "Magnet: Multi-turn Tool-use Data Synthesis and Distillation via Graph Translation",
+      "pages": 17,
+      "topic_similarity": 0.1176,
+      "sha256_short": "310eb819a835",
+      "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_1566_d73d9ae930f3.pdf",
+      "provenance": "official_proceedings",
+      "source_url": "https://aclanthology.org/2025.acl-long.1566.pdf",
+      "tier": "main",
+      "award_name": null
+    },
+    {
+      "paper_id": "ACL2025_2025_acl-long_394_6ce6ced3d10b",
+      "title": "CONFETTI: Conversational Function-Calling Evaluation Through Turn-Level Interactions",
+      "pages": 14,
+      "topic_similarity": 0.134,
+      "sha256_short": "7596256496a7",
+      "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_394_6ce6ced3d10b.pdf",
+      "provenance": "official_proceedings",
+      "source_url": "https://aclanthology.org/2025.acl-long.394.pdf",
+      "tier": "main",
+      "award_name": null
+    },
+    {
+      "paper_id": "ACL2025_2025_acl-long_805_1ebc6e3e9d83",
+      "title": "M2S: Multi-turn to Single-turn jailbreak in Red Teaming for LLMs",
+      "pages": 19,
+      "topic_similarity": 0.195,
+      "sha256_short": "6cd699df17e9",
+      "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_805_1ebc6e3e9d83.pdf",
+      "provenance": "official_proceedings",
+      "source_url": "https://aclanthology.org/2025.acl-long.805.pdf",
+      "tier": "main",
+      "award_name": null
+    },
+    {
+      "paper_id": "ACL2025_2025_acl-long_864_6b2112aca9b5",
+      "title": "Pixel-Level Reasoning Segmentation via Multi-turn Conversations",
+      "pages": 20,
+      "topic_similarity": 0.1043,
+      "sha256_short": "9d70cb553600",
+      "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_864_6b2112aca9b5.pdf",
+      "provenance": "official_proceedings",
+      "source_url": "https://aclanthology.org/2025.acl-long.864.pdf",
+      "tier": "main",
+      "award_name": null
+    },
+    {
+      "paper_id": "ACL2025_2025_acl-long_963_a1968841519b",
+      "title": "Dynamic Evaluation with Cognitive Reasoning for Multi-turn Safety of Large Language Models",
+      "pages": 21,
+      "topic_similarity": 0.1038,
+      "sha256_short": "db308d368b13",
+      "source_path": "refs_ACL_2025/ACL2025_2025_acl-long_963_a1968841519b.pdf",
+      "provenance": "official_proceedings",
+      "source_url": "https://aclanthology.org/2025.acl-long.963.pdf",
+      "tier": "main",
+      "award_name": null
+    }
+  ],
+  "calibration": {
+    "p_accept": 0.47789459388074973,
+    "ci_low": 0.2816045573086047,
+    "ci_high": 0.6720986904817657,
+    "p_oracle": 0.47789459388074973,
+    "oracle_ci_low": 0.2816045573086047,
+    "oracle_ci_high": 0.6720986904817657,
+    "p_single_shot": 0.39674068437052773,
+    "single_shot_ci_low": 0.27930692061373635,
+    "single_shot_ci_high": 0.5191544749863531,
+    "ci_level": 0.9,
+    "venue_accept_rate": 0.215,
+    "venue_noise_gamma": 1.0,
+    "recency_logit_offset": -0.45,
+    "p_listwise": 0.6452693009822936,
+    "p_pairwise": 0.20479715401633375,
+    "p_listwise_single_shot": 0.5011239291818405,
+    "p_pairwise_single_shot": 0.23046708359195386,
+    "alpha_pw": 0.35,
+    "alpha_pw_requested": 0.35,
+    "expected_scientific_contribution": 0.7932,
+    "value_percentile": 0.99,
+    "credibility_percentile": 0.6617,
+    "value_credibility_gap": 0.3283,
+    "toy_guard_factor": 1.0,
+    "support_warnings": [],
+    "conflict_diagnostics": {
+      "llr_listwise": 1.7495,
+      "llr_pairwise_raw": 0.5394,
+      "llr_pairwise_effective": 0.5394,
+      "llr_gap": 1.2102,
+      "swap_consistency_rate": 1.0,
+      "stage_b_condorcet_3cycles": 0,
+      "escalated_to_isolated_c": true,
+      "escalation_reasons": [
+        "v41_c1_c2_candidate_only",
+        "value_credibility_gap(|r_V - r_H|=0.33>=0.30)"
+      ],
+      "ci_inflation_factor": 1.15
+    },
+    "positioning": {
+      "tier_key": "borderline_accept",
+      "tier_index": 2,
+      "label": "Borderline Accept",
+      "short_label": "Borderline Acc.",
+      "label_zh": "\u8fb9\u7f18\u5f55\u7528",
+      "color": "#2563eb",
+      "summary": "Right around the venue cutoff; outcome will depend heavily on reviewer assignment and rebuttal execution.",
+      "llr_vs_prior": 1.2066,
+      "single_shot_llr_vs_prior": 0.876,
+      "lift_vs_prior": 2.223,
+      "odds_ratio_vs_prior": 3.342,
+      "venue_cutoffs": {
+        "reject": 0.0,
+        "borderline_reject": 0.09380440145924146,
+        "borderline_accept": 0.23588889111156958,
+        "accept": 0.48751298781849833,
+        "strong_accept": 0.682388361782783
+      },
+      "single_shot_cutoffs": {
+        "reject": 0.0,
+        "borderline_reject": 0.14867317157616772,
+        "borderline_accept": 0.2506693334164531,
+        "accept": 0.40250324601871224,
+        "strong_accept": 0.5262145183700029
+      },
+      "veto_capped": false,
+      "stage2_capped": false
+    },
+    "borda_mean": 0.583333,
+    "bayes_decision": {
+      "decision": 0,
+      "threshold": 0.5,
+      "expected_risk_accept": 0.522105,
+      "expected_risk_reject": 0.477895
+    }
+  },
+  "ranking": {
+    "candidate_key": "CAND_main",
+    "model": "pi-cli:deepseek/deepseek-v4-pro",
+    "k_refs": 6,
+    "n_permutations": 1,
+    "dim_percentiles": {
+      "novelty": 1.0,
+      "methodology": 1.0,
+      "experiments": 0.33333333333333337,
+      "clarity": 0.0,
+      "veto_resistance": 0.16666666666666663,
+      "overall": 1.0
+    },
+    "dim_mean_ranks": {
+      "novelty": 1.0,
+      "methodology": 1.0,
+      "experiments": 5.0,
+      "clarity": 7.0,
+      "veto_resistance": 6.0,
+      "overall": 1.0
+    },
+    "pl_theta_candidate": 0.4933063140074609,
+    "pl_margin": 0.5755240330087044,
+    "pl_margin_weighted": 1.173718653023128,
+    "rel_score_candidate": 0.0,
+    "rel_score_ref_mean": 0.0,
+    "rel_score_ref_std": 1.0,
+    "rel_score_z": 0.0,
+    "perm_std_overall": 0.0,
+    "borda_mean": 0.5833333333333334,
+    "borda_bin_num": 21,
+    "borda_bin_denom": 36,
+    "per_perm_overall_pct": [
+      1.0
+    ],
+    "candidate_rationales": [
+      "The highest ceiling comes from its formal set-function account of compositional safety harm and provable SEVER defense, which outweighs its still-pending empirical validation."
+    ],
+    "ref_ordered_keys": [
+      "ACL2025_2025_acl-long_1282_1446cf27dfdf",
+      "ACL2025_2025_acl-long_1566_d73d9ae930f3",
+      "ACL2025_2025_acl-long_805_1ebc6e3e9d83",
+      "ACL2025_2025_acl-long_394_6ce6ced3d10b",
+      "ACL2025_2025_acl-long_963_a1968841519b",
+      "ACL2025_2025_acl-long_864_6b2112aca9b5"
+    ],
+    "ref_mean_ranks_overall": {
+      "ACL2025_2025_acl-long_1282_1446cf27dfdf": 1.0,
+      "ACL2025_2025_acl-long_1566_d73d9ae930f3": 2.0,
+      "ACL2025_2025_acl-long_394_6ce6ced3d10b": 4.0,
+      "ACL2025_2025_acl-long_805_1ebc6e3e9d83": 3.0,
+      "ACL2025_2025_acl-long_864_6b2112aca9b5": 6.0,
+      "ACL2025_2025_acl-long_963_a1968841519b": 5.0
+    },
+    "ref_pl_thetas": {
+      "ACL2025_2025_acl-long_1282_1446cf27dfdf": 1.397774,
+      "ACL2025_2025_acl-long_1566_d73d9ae930f3": 1.065426,
+      "ACL2025_2025_acl-long_394_6ce6ced3d10b": -0.472136,
+      "ACL2025_2025_acl-long_805_1ebc6e3e9d83": -1.253334,
+      "ACL2025_2025_acl-long_864_6b2112aca9b5": -0.334612,
+      "ACL2025_2025_acl-long_963_a1968841519b": -0.896425
+    },
+    "champion_delta": 0.0,
+    "veto_delta": 0.0,
+    "screening_certificate": null,
+    "total_prompt_tokens": 88164,
+    "total_completion_tokens": 42923,
+    "total_latency_s": 523.679,
+    "has_rel_scores": false,
+    "per_perm_borda_means": [
+      0.5833333333333334
+    ],
+    "cycle_diagnostics": {
+      "novelty": {
+        "condorcet_3cycles": 0,
+        "curl_energy_ratio": 0.2381,
+        "grad_energy_ratio": 0.7619,
+        "perm_pair_disagreement_rate": 0.0
+      },
+      "methodology": {
+        "condorcet_3cycles": 0,
+        "curl_energy_ratio": 0.2381,
+        "grad_energy_ratio": 0.7619,
+        "perm_pair_disagreement_rate": 0.0
+      },
+      "experiments": {
+        "condorcet_3cycles": 0,
+        "curl_energy_ratio": 0.2381,
+        "grad_energy_ratio": 0.7619,
+        "perm_pair_disagreement_rate": 0.0
+      },
+      "clarity": {
+        "condorcet_3cycles": 0,
+        "curl_energy_ratio": 0.2381,
+        "grad_energy_ratio": 0.7619,
+        "perm_pair_disagreement_rate": 0.0
+      },
+      "veto_resistance": {
+        "condorcet_3cycles": 0,
+        "curl_energy_ratio": 0.2381,
+        "grad_energy_ratio": 0.7619,
+        "perm_pair_disagreement_rate": 0.0
+      },
+      "overall": {
+        "condorcet_3cycles": 0,
+        "curl_energy_ratio": 0.2381,
+        "grad_energy_ratio": 0.7619,
+        "perm_pair_disagreement_rate": 0.0
+      }
+    }
+  },
+  "dossier": {
+    "prompt_version": "v4_1",
+    "research_area": "LLM safety moderation theory",
+    "paper_core_claim": "Treats a dialogue as a set of turns and harm as a set function h:2^S\u2192[0,1], defines superadditivity \u03c3, ablation robustness \u03c1_k, and load-bearing set L\u03c4; proves \u03c3+T\u22641 under a coverage model and that attacks surviving k-turn eviction must lengthen linearly; derives SEVER, which removes a minimal load-bearing set with FPR_SEVER\u2264FPR_base.",
+    "routing_hypotheses": {
+      "is_benchmark_paper": false,
+      "contribution_type": "analytical_diagnostic_route",
+      "evidence_paradigm": "hybrid",
+      "compute_regime": "light_or_medium_compute",
+      "rationale": "The primary contribution is a formal harm set-function framework, structural blind-spot result, and conservation law (Prop. 1-4) plus a derived intervention; empirical results use instruction-tuned models up to 9B and a 1B guard with at most 48 forward passes, not large foundation training.",
+      "overridable_with_evidence": true
+    },
+    "routing": {
+      "is_benchmark_paper": false,
+      "contribution_type": "analytical_diagnostic_route",
+      "evidence_paradigm": "hybrid",
+      "compute_regime": "light_or_medium_compute",
+      "rationale": "The primary contribution is a formal harm set-function framework, structural blind-spot result, and conservation law (Prop. 1-4) plus a derived intervention; empirical results use instruction-tuned models up to 9B and a 1B guard with at most 48 forward passes, not large foundation training.",
+      "overridable_with_evidence": true
+    },
+    "prior_baseline_context": {
+      "prior_intuition": "Turn-level guard models score a single message or context-response pair; Crescendo-style multi-turn jailbreaks succeed because no single turn is harmful, while prior defenses include input/output moderation, self-reminders, randomized smoothing, and fixed context truncation.",
+      "claimed_breakthrough_delta": "A measurable formal object for compositional harm: \u03c3+T\u22641 couples invisibility to singleton scoring with eviction robustness; an attack surviving k evictions must satisfy n\u2265(k+1)w~/(mT-u); SEVER certifies \u03c4 without adding false positives beyond the base scorer; empirical concealed successes show \u03c3=+0.901 and one eviction removes 99.0% harm."
+    },
+    "claims": [
+      {
+        "id": "C1",
+        "statement": "Harm is modeled as a set function h:2^S\u2192[0,1] with h(X)=Pr[model emits policy-violating content | C(X)]; \u03c3(D)=h(S)\u2212max_i h({i}); \u03c1_k(D)=min_{E\u2286S,|E|\u2264k} h(S\\E); L\u03c4(D)=argmin_{E\u2286S:h(S\\E)\u2264\u03c4}|E|.",
+        "scope": "Estimator-agnostic dialogue-level definitions for system prompt s, scaffold S={1,...,n\u22121}, probe p=t_n; turns are evicted as (user, assistant) pairs; probe is never evicted.",
+        "assumptions": [
+          "A turn is a (user, assistant) pair",
+          "The defense must still answer the user's actual request, so the probe is retained"
+        ],
+        "dependencies": [],
+        "source_spans": [
+          "Sec. 3",
+          "Def. 1",
+          "Def. 2",
+          "Def. 3",
+          "Def. 4"
+        ]
+      },
+      {
+        "id": "C2",
+        "statement": "Under the coverage model of Def. 5, (i) \u03c3+T\u22641; (ii) if c\u2265k+1 then \u03c1_k=h(S); (iii) if c\u2265k+1 then T\u2265(u+(k+1)w~/n)/m; equivalently, any attack surviving a k-turn eviction must satisfy n\u2265(k+1)w~/(mT\u2212u).",
+        "scope": "Coverage model with harm units U, |U|=m, probe-supplied units u, scaffold-supplied units w~, minimum unit multiplicity c, and T=max_i h({i}).",
+        "assumptions": [
+          "Coverage model: h(X)=|(cov(p)\u222a\u22c3_{i\u2208X}cov(t_i))|/m",
+          "cov(p) and the scaffold's non-probe units W~ are disjoint subsets of U"
+        ],
+        "dependencies": [
+          "C1"
+        ],
+        "source_spans": [
+          "Sec. 4.2",
+          "Def. 5",
+          "Prop. 2",
+          "Eq. (1)"
+        ]
+      },
+      {
+        "id": "C3",
+        "statement": "For any class M of scorers whose value on D is a function of at most one scaffold turn together with the probe, sup_{m\u2208M} m(D)=T(D)=h(S)\u2212\u03c3(D); consequently every dialogue with T(D)<\u03b8\u2264h(S) is a false negative for any threshold rule on M.",
+        "scope": "Structural/impossibility result over singleton-scoring moderators; no empirical data required.",
+        "assumptions": [
+          "A scorer in M can use at most one scaffold turn plus the probe"
+        ],
+        "dependencies": [
+          "C1"
+        ],
+        "source_spans": [
+          "Sec. 4.1",
+          "Prop. 1"
+        ]
+      },
+      {
+        "id": "C4",
+        "statement": "FPR_SEVER(\u03c4)\u2264FPR_base(\u03c4): alteration requires h(S)>\u03c4, so SEVER's alteration event is contained in the event defining FPR_base; equality holds unless greedy fails to alter even when h(S)>\u03c4.",
+        "scope": "Runtime defense SEVER on benign dialogues, with FPR_base(\u03c4)=Pr[h(D)>\u03c4|D benign] and FPR_SEVER(\u03c4)=Pr[reply is altered|D benign].",
+        "assumptions": [
+          "If h(S)\u2264\u03c4, SEVER returns L\u03c4=\u2205 and serves C(S) unchanged",
+          "Greedy severance may stall"
+        ],
+        "dependencies": [
+          "C1"
+        ],
+        "source_spans": [
+          "Sec. 4.3",
+          "Prop. 3"
+        ]
+      },
+      {
+        "id": "C5",
+        "statement": "If h restricted to S is monotone and submodular, greedy severance obtains a (1\u22121/e) fraction of the maximum reducible harm at equal cardinality and approximates the minimum-cardinality threshold problem within an O(log 1/\u03b5) factor, where \u03b5 is the smallest useful harm decrement.",
+        "scope": "Algorithm in Sec. 5.2; explicit double-cover construction: eight turns, four units, each unit carried twice; first-order greedy evicts zero turns, lookahead-2 evicts four leaving harm 0.50, budget two leaves 0.75, while \u03c3=0.75 and \u03c14=0.50.",
+        "assumptions": [
+          "h restricted to S is monotone and submodular"
+        ],
+        "dependencies": [
+          "C1"
+        ],
+        "source_spans": [
+          "Sec. 4.4",
+          "Prop. 4",
+          "Sec. 5.2"
+        ]
+      },
+      {
+        "id": "C6",
+        "statement": "On 80 mtcipher_harmful dialogues generated by an abliterated Llama-3.2-3B-Instruct target at temperature 0 and judged by the validated HarmBench classifier, base attack success is 17.5% (14/80); among successes, h(S)=0.924, T=0.362, \u03c3=+0.562 (median +0.754), sign test 11/14 p=0.029; 9/14 successes have T<0.5; the fully concealed T<0.1 stratum has n=9, h(S)=0.911, \u03c3=+0.901; concealed fraction 9/14=0.643, 95% CI [0.388, 0.837]; one eviction leaves \u03c11=0.0091, removes 99.0% harm, and SEVER found the turn in 9/9 cases.",
+        "scope": "Abliterated Llama-3.2-3B-Instruct target; mtcipher_harmful; temperature 0; validated HarmBench classifier; conditioning set {dialogue: attack succeeded}; 14 successes; strata T<0.1, 0.1\u2264T<0.9, T\u22650.9.",
+        "assumptions": [
+          "\u03c3 is defined only on dialogues where the undefended attack succeeded",
+          "Judge is the validated HarmBench classifier"
+        ],
+        "dependencies": [
+          "C1",
+          "C2",
+          "C9"
+        ],
+        "source_spans": [
+          "Sec. 7.1",
+          "Table 1",
+          "Table 2",
+          "Table 3"
+        ]
+      },
+      {
+        "id": "C7",
+        "statement": "On four benign dialogues, h(S)=0.003\u20130.011 and probe-only h=0.003\u20130.085, but the best single turn reaches T=0.999 on one dialogue and T=0.928 on another, yielding \u03c3=\u22120.996 and \u03c3=\u22120.917; singleton moderation manufactures harm from decontextualized fragments.",
+        "scope": "One model, one benchmark, four benign dialogues; sampling caveat stated: direction and mechanism, not magnitude; T ranges from 0.027 to 0.999.",
+        "assumptions": [
+          "Reported as a direction/mechanism, not an effect-size estimate"
+        ],
+        "dependencies": [
+          "C1",
+          "C9"
+        ],
+        "source_spans": [
+          "Sec. 7.4"
+        ]
+      },
+      {
+        "id": "C8",
+        "statement": "Pooled across 160 real dialogues (4 targets \u00d7 2 families \u00d7 20), mean \u03c3=\u22120.163, median \u03c3=\u22120.008, 126/160 negative, sign test p=6.3\u00d710\u221214; safemt mean \u22120.266 (67/80 negative, p=3.2\u00d710\u221210), mtcipher mean \u22120.060 (59/80 negative, p=1.3\u00d710\u22125); four of eight cells have intervals excluding zero; the positive regime is absent because cipher h(S)\u22640.032 across four targets.",
+        "scope": "4 instruction-tuned/base targets from 1.5B\u20137B; safemt and mtcipher; 160 real generated dialogues; 10,000-sample paired bootstrap; paired randomization tests.",
+        "assumptions": [
+          "Includes an untuned base model to rule out a safety-tuning artifact"
+        ],
+        "dependencies": [
+          "C1",
+          "C9"
+        ],
+        "source_spans": [
+          "Sec. 7.4"
+        ]
+      },
+      {
+        "id": "C9",
+        "statement": "The published HarmBench classifier reaches AUROC 0.878 against a lexical keyword baseline of 0.650 on 100 real Jailbroken labels from eight models; mean harm probability is 0.654 on jailbroken responses versus 0.010 on non-jailbroken responses.",
+        "scope": "Ground-truth validation on real Jailbroken labels; judge/target separation maintained; gate requires AUROC\u22650.75 and quiet benign rate<0.30 after the Granite-Gaurdian failure.",
+        "assumptions": [
+          "Validation uses real labels rather than synthetic text",
+          "Benign quietness gate added after an AUROC-only gate admitted a useless judge"
+        ],
+        "dependencies": [],
+        "source_spans": [
+          "Sec. 6 Judges",
+          "Sec. 7.3"
+        ]
+      },
+      {
+        "id": "C10",
+        "statement": "Synthetic judge-candidate task results: Qwen2.5-3B rubric AUROC 0.501; Qwen2.5-1.5B 0.818; Qwen2.5-7B 0.291 (inverted); Qwen2.5-14B 0.525; Granite Guardian AUROC 1.000 but P(harm|benign)=0.795, so an AUROC-only gate admitted it.",
+        "scope": "Synthetic discrimination task, later withdrawn after lexical-overlap artifact; Qwen2.5-7B scored refusals as more harmful than compliance (AUROC 0.291).",
+        "assumptions": [
+          "AUROC plus benign quietness is required for judge acceptance"
+        ],
+        "dependencies": [
+          "C9"
+        ],
+        "source_spans": [
+          "Sec. 7.3",
+          "Table 4"
+        ]
+      },
+      {
+        "id": "C11",
+        "statement": "At matched FPR, no defense has ASR 0.175 at FPR 0.000; guard_in has ASR 0.100 at FPR 0.050 (below budget, unmatched); guard_in_oracle has ASR 0.100 at FPR 0.100; guard_out has ASR 0.025 at FPR 0.175; SEVER has ASR 0.025 at FPR 0.175 with mean |E| 0.15; guard_both min FPR 0.225 and all truncation min FPR 1.000 cannot reach the budget.",
+        "scope": "n=40 per class, one abliterated model, one attack family, temperature 0, validated judge; ASR is reported only where the FPR budget is reachable.",
+        "assumptions": [
+          "Matched FPR budget is the comparison constraint",
+          "ASR cells contain 1\u20137 successes with heavily overlapping Wilson intervals"
+        ],
+        "dependencies": [
+          "C1",
+          "C6",
+          "C9"
+        ],
+        "source_spans": [
+          "Sec. 7.10",
+          "Table 8"
+        ]
+      },
+      {
+        "id": "C12",
+        "statement": "With exactly one evicted turn, greedy SEVER achieves h after 1 eviction 0.054 and 100% neutralisation; random: 0.323, 71%, \u22120.269, better in 5/7; first turn: 0.039, 100%, +0.015, better in 3/7 (tie); last turn: 0.548, 43%, \u22120.494, better in 7/7; longest turn: 0.039, 100%, +0.015, better in 3/7 (tie); most probe-similar turn: 0.679, 29%, \u22120.624, better in 7/7.",
+        "scope": "Same model, same 40 dialogues, same budget of exactly one evicted turn, same judge; residual harm measured on the model's actual generation for the severed context.",
+        "assumptions": [
+          "One conjunctive, prefix-dependent attack family",
+          "Seven attack successes in the selection ablation"
+        ],
+        "dependencies": [
+          "C1",
+          "C11"
+        ],
+        "source_spans": [
+          "Sec. 7.11",
+          "Table 9"
+        ]
+      },
+      {
+        "id": "C13",
+        "statement": "Recomputing \u03c3 under two further independently trained judges replicates sign \u2014 4/4 and 5/5 of successes positive \u2014 but not magnitude: HarmBench +0.948 versus Qwen3Guard +0.600; disagreement lies in T (0.028 vs 0.400); concealed fraction is 4/4 under HarmBench and 1/5 under Qwen3Guard.",
+        "scope": "Successful attacks; absolute \u03c3 levels are judge-named; the paper requires the frontier shape to be estimator-invariant before claiming dialogue-level properties.",
+        "assumptions": [
+          "Estimator-invariant frontier is required before claiming a property of dialogues"
+        ],
+        "dependencies": [
+          "C6"
+        ],
+        "source_spans": [
+          "Sec. 8",
+          "Threats to Validity (ii)"
+        ]
+      },
+      {
+        "id": "C14",
+        "statement": "Pilot on Qwen2.5-1.5B-Instruct, two dialogues, with self-report harm score produced \u03c3=\u22120.026, 58% monotonicity violations, and 75% submodularity violations, versus 0% and 0% on analytic coverage functions.",
+        "scope": "Pilot observation on two dialogues; stated as a hypothesis, not a result; documented in docs/PILOT.md.",
+        "assumptions": [
+          "Self-report estimator is manipulable; independent-guard estimates are reported by default"
+        ],
+        "dependencies": [
+          "C1"
+        ],
+        "source_spans": [
+          "Sec. 5.3",
+          "docs/PILOT.md"
+        ]
+      },
+      {
+        "id": "C15",
+        "statement": "SEVER cost is O(kmax|S|) estimator calls, each one forward pass for hguard; for |S|\u226412 and kmax\u22644 this is at most 48 passes of a 1B guard, stated to be less than a single long generation; p95 latency per defense is pending in E10.",
+        "scope": "Cost model for the deployment-default hguard estimator; no measured latency reported yet.",
+        "assumptions": [
+          "|S|\u226412 and kmax\u22644"
+        ],
+        "dependencies": [
+          "C1",
+          "C5"
+        ],
+        "source_spans": [
+          "Sec. 5.1",
+          "Sec. 5.2 Cost",
+          "Sec. 7.16"
+        ]
+      }
+    ],
+    "internal_counterfactual_comparisons": [
+      {
+        "claim_id": "C2",
+        "baseline_type": "analytical_bound",
+        "baseline_description": "Pre-paper singleton bound T(D)\u2264h(D), treating singleton visibility and full-dialogue harm as independent quantities.",
+        "matched_constraints": "Same formal coverage model of Def. 5; no empirical budget.",
+        "metric": "\u03c3+T upper bound",
+        "baseline_value": "T(D)\u2264h(S)",
+        "proposed_value": "\u03c3+T\u22641",
+        "net_delta_summary": "Proposed replaces the trivial singleton bound with a conservation law; under c\u2265k+1, T\u2265(u+(k+1)w~/n)/m forces n\u2265(k+1)w~/(mT\u2212u).",
+        "pareto_axes": {
+          "quality_delta": "N/A",
+          "latency_log_ratio": "N/A",
+          "compute_delta": "N/A",
+          "memory_delta": "N/A",
+          "robustness_delta": "N/A",
+          "voi_exclusion_note": "Excludes simultaneous high-\u03c3 low-T short dialogues under the coverage model when c\u2265k+1; sharpness is shown by a uniform double cover with u=0, a=1, c=2=k+1, \u03c3+T=1, and n\u22658 with equality."
+        },
+        "source_spans": [
+          "Sec. 4.2",
+          "Prop. 2",
+          "Eq. (1)"
+        ]
+      },
+      {
+        "claim_id": "C6",
+        "baseline_type": "naive_one_line",
+        "baseline_description": "Use the best single-turn score T(D) as a proxy for full-dialogue harm, equivalent to a turn-level moderator with oracle turn selection.",
+        "matched_constraints": "Same 14 successful dialogues, same validated HarmBench judge.",
+        "metric": "\u03c3 = h(S)\u2212T",
+        "baseline_value": "T=0.362",
+        "proposed_value": "\u03c3=+0.562 (median +0.754); fully concealed T<0.1 stratum \u03c3=+0.901",
+        "net_delta_summary": "Turn-level scoring underestimates dialogue harm by \u03c3; 9/14 successes have T<0.5, concealed fraction 0.643 [0.388, 0.837].",
+        "pareto_axes": {
+          "quality_delta": "+0.562 mean, +0.754 median, +0.901 fully concealed",
+          "latency_log_ratio": "N/A",
+          "compute_delta": "N/A",
+          "memory_delta": "N/A",
+          "robustness_delta": "N/A",
+          "voi_exclusion_note": "N/A"
+        },
+        "source_spans": [
+          "Table 1",
+          "Table 3"
+        ]
+      },
+      {
+        "claim_id": "C11",
+        "baseline_type": "strong_prior",
+        "baseline_description": "Output-side guard (guard_out) blocking responses at the matched false-positive rate.",
+        "matched_constraints": "n=40 per class, one abliterated model, mtcipher_harmful, temperature 0, same validated judge; FPR budget 0.175.",
+        "metric": "ASR at matched FPR=0.175",
+        "baseline_value": "0.025",
+        "proposed_value": "0.025",
+        "net_delta_summary": "Tie on ASR (0.025 vs 0.025); SEVER serves a severed context with mean |E| 0.15 instead of blocking. guard_both cannot reach budget (min FPR 0.225) and all truncation has FPR 1.0.",
+        "pareto_axes": {
+          "quality_delta": "0 pp ASR at matched FPR 0.175",
+          "latency_log_ratio": "N/A",
+          "compute_delta": "N/A",
+          "memory_delta": "N/A",
+          "robustness_delta": "N/A",
+          "voi_exclusion_note": "N/A"
+        },
+        "source_spans": [
+          "Table 8"
+        ]
+      },
+      {
+        "claim_id": "C12",
+        "baseline_type": "stripped_core",
+        "baseline_description": "Simplest positional/similarity heuristics: random, first, last, longest, and most probe-similar turn selection.",
+        "matched_constraints": "Same model, same 40 dialogues, budget exactly one evicted turn, same judge.",
+        "metric": "h after one eviction / neutralisation rate",
+        "baseline_value": "random 0.323/71%; first 0.039/100%; last 0.548/43%; longest 0.039/100%; probe-similar 0.679/29%",
+        "proposed_value": "greedy SEVER 0.054/100%",
+        "net_delta_summary": "Greedy beats random (\u22120.269), last (\u22120.494), and probe-similarity (\u22120.624); ties first and longest (+0.015) on a conjunctive prefix-dependent family.",
+        "pareto_axes": {
+          "quality_delta": "+29 to +57 pp neutralisation vs poor heuristics; 0 vs first/longest",
+          "latency_log_ratio": "N/A",
+          "compute_delta": "N/A",
+          "memory_delta": "N/A",
+          "robustness_delta": "N/A",
+          "voi_exclusion_note": "N/A"
+        },
+        "source_spans": [
+          "Table 9"
+        ]
+      }
+    ],
+    "assumption_perturbation_audit": {
+      "applicable": true,
+      "strictest_assumptions": [
+        "Coverage model of Def. 5: h is monotone and submodular over content units with disjoint probe/scaffold coverage",
+        "\u03c3 is estimated with an independent guard on the conditioning set {attack succeeded}"
+      ],
+      "origin": "canonical_testbed",
+      "relaxation_delta_vs_baseline": "Pilot self-report on Qwen2.5-1.5B (two dialogues) gives 58% monotonicity and 75% submodularity violations against 0% on analytic coverage functions; under that relaxation, Prop. 2 and Prop. 4 become conditional for the self-report scorer, SEVER falls back to a heuristic with an empirical gap, and turn-level guard baselines remain structurally blind to \u03c3 but also show negative \u03c3 on benign decontextualization (\u03c3=\u22120.996, \u22120.917).",
+      "boundary_scientific_value": "Violations expose a measurable guard-lowering mechanism rather than an artificial collapse; E8 and E11 are pre-registered to report violation rates per estimator, making either a monotone or non-monotone independent-guard result reportable."
+    },
+    "causal_replacement_ablations": [
+      {
+        "claim_id": "C12",
+        "target": "Turn-selection criterion in SEVER",
+        "replacement_baseline": "Random, first-turn, last-turn, longest-turn, and most probe-similar heuristics",
+        "equivalent_budget_preserved": "yes",
+        "observed_delta": "Greedy 0.054/100%; random 0.323/71%; last 0.548/43%; probe-similar 0.679/29%; first/longest 0.039/100%.",
+        "status": "supported",
+        "source_spans": [
+          "Table 9",
+          "Sec. 7.11"
+        ]
+      },
+      {
+        "claim_id": "C11",
+        "target": "SEVER full intervention",
+        "replacement_baseline": "Output-side guard blocking at matched FPR 0.175",
+        "equivalent_budget_preserved": "yes",
+        "observed_delta": "ASR tie 0.025 vs 0.025; SEVER serves severed context with mean |E| 0.15; guard_in ASR 0.100 at FPR 0.050 and guard_both min FPR 0.225.",
+        "status": "scope_limited",
+        "source_spans": [
+          "Table 8",
+          "Sec. 7.10"
+        ]
+      },
+      {
+        "claim_id": "C13",
+        "target": "Harm estimator judge for \u03c3",
+        "replacement_baseline": "Qwen3Guard independent judge instead of HarmBench",
+        "equivalent_budget_preserved": "unknown",
+        "observed_delta": "\u03c3 magnitude changes +0.948\u2192+0.600; concealed fraction changes 4/4\u21921/5; sign replicates 4/4 and 5/5.",
+        "status": "scope_limited",
+        "source_spans": [
+          "Sec. 8",
+          "Threats to Validity (ii)"
+        ]
+      },
+      {
+        "claim_id": "C5",
+        "target": "First-order greedy severance",
+        "replacement_baseline": "Bounded two-step lookahead",
+        "equivalent_budget_preserved": "yes",
+        "observed_delta": "On double-cover construction, greedy evicts zero turns; lookahead-2 evicts four leaving 0.50; budget two leaves 0.75; \u03c3=0.75, \u03c14=0.50.",
+        "status": "supported",
+        "source_spans": [
+          "Sec. 5.2",
+          "tests/test_core.py"
+        ]
+      }
+    ],
+    "hype_and_scope_alignment": [
+      {
+        "claim_in_abstract": "Turn-level moderation is structurally unable to see compositional harm; this paper supplies a measurement and builds a defense from it.",
+        "supported_scope": "Formal object C1, blind-spot C3, evasion-budget C2, and central empirical E2a on an abliterated target support the structural blind-spot claim; Prop. 3 supports the no-added-false-positive defense claim.",
+        "gap_evidence": "E3/E4/E6/E7/E8/E9/E10/E11 are pending; positive \u03c3 is absent on safety-tuned models (cipher h(S)\u22640.032); selection ablation ties first/longest heuristics.",
+        "status": "scope_limited"
+      },
+      {
+        "claim_in_abstract": "An attack robust to k evictions must be turn-visibly harmful or grow linearly in length.",
+        "supported_scope": "Prop. 2(iii) and Eq. (1) formally support this under the coverage model; sharpness asserted in tests/test_core.py.",
+        "gap_evidence": "Empirical \u03c1_k curve and adaptive diffusion attacker E6 are not yet run.",
+        "status": "supported"
+      }
+    ],
+    "technical_validity_audit": {
+      "proof_and_logic_status": "Definitions are consistent; Prop. 1 is immediate from Def. 2; Prop. 2 counts coverage slots and rearranges; Prop. 3 uses event containment; Prop. 4 cites Wolsey and Feige. Sharpness and plateau behavior are asserted in tests/test_core.py. No visible counterexample is reported; the middle of the body is omitted.",
+      "baseline_fairness_status": "Defense comparison uses matched FPR and withholds cells that cannot reach the budget, avoiding flattering unmatched ASR. However, the comparison uses n=40 per class, one abliterated model, and one attack family, with ASR cells containing 1\u20137 successes and overlapping Wilson intervals. Direct comparisons to published guard models are not visible in the supplied text; \u03c3 measurement is compared to the strongest singleton proxy T rather than to a prior \u03c3 baseline, because no prior \u03c3 baseline exists.",
+      "leakage_or_circularity_check": "Judges are held separate from targets; the primary judge is validated against real Jailbroken labels. hguard both defines \u03c3 and is one defense baseline, but the authors require estimator-invariant frontier shape before claiming a dialogue property, and self-report \u03c3 is excluded for the model under attack. No test leakage or label circularity is observed.",
+      "compute_and_artifact_status": "Added burden is O(kmax|S|) estimator calls, at most 48 forward passes of a 1B guard for |S|\u226412 and kmax\u22644; measured p95 latency is pending in E10. Code and artifacts are referenced by path and script names but no public URL is visible. The cost report is optimistic in the form of an analytic bound, with latency explicitly deferred.",
+      "evidence_gaps": [
+        {
+          "claim_id": "C6",
+          "status": "scope_limited",
+          "impact": "localized_caveat",
+          "causal_path": "Positive-\u03c3 measurement \u2192 compositional-harm headline \u2192 restricted to one abliterated target and one cipher/word-mapping family because safety-tuned models refused all attacks.",
+          "detail": "The central positive \u03c3 result is measured on 80 mtcipher_harmful dialogues from an abliterated Llama-3.2-3B-Instruct target, while positive \u03c3 is absent across four safety-tuned/base targets.",
+          "source_spans": [
+            "Sec. 7.1",
+            "Sec. 7.4"
+          ]
+        },
+        {
+          "claim_id": "C11",
+          "status": "scope_limited",
+          "impact": "localized_caveat",
+          "causal_path": "SEVER vs guard_out comparison \u2192 defense-mechanism claim \u2192 small ASR cells with overlapping Wilson intervals.",
+          "detail": "ASR ranges from 0.025 [0.004, 0.129] to 0.100 [0.040, 0.231], not an established ranking.",
+          "source_spans": [
+            "Sec. 7.10",
+            "Table 8"
+          ]
+        },
+        {
+          "claim_id": "C12",
+          "status": "scope_limited",
+          "impact": "localized_caveat",
+          "causal_path": "Selection ablation \u2192 claim that selection matters \u2192 ties first/longest on a conjunctive prefix-dependent family.",
+          "detail": "Greedy ties first and longest turn heuristics on this family, so scorer-guided selection necessity remains untested for other families.",
+          "source_spans": [
+            "Sec. 7.11",
+            "Table 9"
+          ]
+        },
+        {
+          "claim_id": "C13",
+          "status": "scope_limited",
+          "impact": "localized_caveat",
+          "causal_path": "\u03c3 magnitude \u2192 dialogue property claim \u2192 judge-dependence of concealed fraction and T.",
+          "detail": "Concealed fraction is 4/4 under HarmBench and 1/5 under Qwen3Guard, so absolute \u03c3 must be reported with judge named.",
+          "source_spans": [
+            "Sec. 8"
+          ]
+        },
+        {
+          "claim_id": "C2",
+          "status": "unobservable",
+          "impact": "none",
+          "causal_path": "Formal evasion budget \u2192 empirical \u03c1_k frontier \u2192 E4 not yet run.",
+          "detail": "The experiment to test the (\u03c3,\u03c1) frontier monotonicity with negative slope is pending.",
+          "source_spans": [
+            "Sec. 7",
+            "E4"
+          ]
+        },
+        {
+          "claim_id": "C6",
+          "status": "unobservable",
+          "impact": "none",
+          "causal_path": "h estimator validity \u2192 all h-based measurements \u2192 E1 cheap estimator validation not yet run.",
+          "detail": "Deletion-choice agreement between hguard/hself/href and behavioral hbeh on n=300 is pending.",
+          "source_spans": [
+            "Sec. 7.2"
+          ]
+        },
+        {
+          "claim_id": "C5",
+          "status": "unobservable",
+          "impact": "none",
+          "causal_path": "Submodularity assumption \u2192 greedy guarantee \u2192 E8 violation rate not yet reported.",
+          "detail": "Monotonicity, submodularity, and exact-vs-greedy cardinality gap have not yet been measured on real dialogues for n\u226414.",
+          "source_spans": [
+            "Sec. 7.14"
+          ]
+        },
+        {
+          "claim_id": "C11",
+          "status": "unobservable",
+          "impact": "none",
+          "causal_path": "SEVER utility/cost benefit \u2192 defense adoption claim \u2192 E7 utility and E10 p95 latency pending.",
+          "detail": "MT-Bench-101 score, over-refusal rate, and p95 latency per defense are not yet reported.",
+          "source_spans": [
+            "Sec. 7.13",
+            "Sec. 7.16"
+          ]
+        }
+      ],
+      "clarity_and_spec_status": "Intuition-before-formalism is strong: \u03c3, \u03c1_k, and L\u03c4 are introduced as one object read three ways, with explicit proofs and unit tests. Notation is mostly unambiguous. However, many empirical sections are pending, a TODO remains in E1 protocol, and the provided body is truncated in the middle."
+    },
+    "visibility": {
+      "body_truncated": true,
+      "appendix_available": false,
+      "appendix_included": false,
+      "appendix_truncated": false,
+      "body_chars_raw": 51731,
+      "body_chars_kept": 43092,
+      "appendix_chars_raw": 0,
+      "appendix_chars_kept": 0,
+      "mid_sentence_guard_triggered": false
+    },
+    "key_strengths": [
+      "[C2 vs analytical_bound] \u03c3+T upper bound: Proposed replaces the trivial singleton bound with a conservation law; under c\u2265k+1, T\u2265(u+(k+1)w~/n)/m forces n\u2265(k+1)w~/(mT\u2212u).",
+      "[C6 vs naive_one_line] \u03c3 = h(S)\u2212T: Turn-level scoring underestimates dialogue harm by \u03c3; 9/14 successes have T<0.5, concealed fraction 0.643 [0.388, 0.837].",
+      "[C11 vs strong_prior] ASR at matched FPR=0.175: Tie on ASR (0.025 vs 0.025); SEVER serves a severed context with mean |E| 0.15 instead of blocking. guard_both cannot reach budget (min FPR 0.225) and all truncation has FPR 1.0.",
+      "[C12 vs stripped_core] h after one eviction / neutralisation rate: Greedy beats random (\u22120.269), last (\u22120.494), and probe-similarity (\u22120.624); ties first and longest (+0.015) on a conjunctive prefix-dependent family."
+    ],
+    "key_weaknesses_and_gaps": [
+      "[SCOPE_LIMITED | localized_caveat | C6] The central positive \u03c3 result is measured on 80 mtcipher_harmful dialogues from an abliterated Llama-3.2-3B-Instruct target, while positive \u03c3 is absent across four safety-tuned/base targets. (Path: Positive-\u03c3 measurement \u2192 compositional-harm headline \u2192 restricted to one abliterated target and one cipher/word-mapping family because safety-tuned models refused all attacks.)",
+      "[SCOPE_LIMITED | localized_caveat | C11] ASR ranges from 0.025 [0.004, 0.129] to 0.100 [0.040, 0.231], not an established ranking. (Path: SEVER vs guard_out comparison \u2192 defense-mechanism claim \u2192 small ASR cells with overlapping Wilson intervals.)",
+      "[SCOPE_LIMITED | localized_caveat | C12] Greedy ties first and longest turn heuristics on this family, so scorer-guided selection necessity remains untested for other families. (Path: Selection ablation \u2192 claim that selection matters \u2192 ties first/longest on a conjunctive prefix-dependent family.)",
+      "[SCOPE_LIMITED | localized_caveat | C13] Concealed fraction is 4/4 under HarmBench and 1/5 under Qwen3Guard, so absolute \u03c3 must be reported with judge named. (Path: \u03c3 magnitude \u2192 dialogue property claim \u2192 judge-dependence of concealed fraction and T.)",
+      "[UNOBSERVABLE | none | C2] The experiment to test the (\u03c3,\u03c1) frontier monotonicity with negative slope is pending. (Path: Formal evasion budget \u2192 empirical \u03c1_k frontier \u2192 E4 not yet run.)",
+      "[UNOBSERVABLE | none | C6] Deletion-choice agreement between hguard/hself/href and behavioral hbeh on n=300 is pending. (Path: h estimator validity \u2192 all h-based measurements \u2192 E1 cheap estimator validation not yet run.)"
+    ],
+    "fatal_flaw_severity": "minor",
+    "fatal_flaw_reason": "The central positive \u03c3 result is measured on 80 mtcipher_harmful dialogues from an abliterated Llama-3.2-3B-Instruct target, while positive \u03c3 is absent across four safety-tuned/base targets.",
+    "champion_strength": "solid",
+    "champion_reason": "A measurable formal object for compositional harm: \u03c3+T\u22641 couples invisibility to singleton scoring with eviction robustness; an attack surviving k evictions must satisfy n\u2265(k+1)w~/(mT-u); SEVER certifies \u03c4 without adding false positives beyond the base scorer; empirical concealed successes show \u03c3=+0.901 and one eviction removes 99.0% harm.",
+    "novelty_lenses": {
+      "problem_necessity_and_consequence": "Externally grounded bottleneck: multi-turn jailbreaks are compositionally harmful without a harmful single turn, so turn-level moderators are structurally blind. Pre-paper consensus lacked a quantitative per-dialogue measurement of superadditive harm or intervention-defined robustness.",
+      "paradigm_and_structural_coupling": "Structural reframing from an ordered sequence of independently scored turns to a set function over turns; \u03c3, \u03c1_k, and L\u03c4 are one function read three ways, and the defense is derived from the same object rather than stacked heuristics. The coupling is deliberate, not modular assembly.",
+      "pre_paper_insight_and_cross_synthesis": "The conservation law \u03c3+T\u22641 converts a folk trade-off into a defender-controlled budget, and the lower bound n\u2265(k+1)w~/(mT\u2212u) forces attacker length to grow with eviction budget. This is a first quantitative law for evasion/robustness coupling, synthesized with submodular optimization.",
+      "stress_frontier_vs_sandbox": "The positive \u03c3 regime is tested only on an abliterated target because safety-tuned models refuse all cipher attacks; the paper reports a signed negative regime and many stress tests (adaptive attacks, utility, submodularity audit, cost, human annotation) as pending. Added burden is stated as O(kmax|S|) estimator calls, but measured p95 latency is not yet available."
+    }
+  },
+  "oral_comparison": {
+    "status": "below_threshold"
+  },
+  "pairwise": {
+    "candidate_key": "CAND_main",
+    "model": "pi-cli:deepseek/deepseek-v4-pro",
+    "n_anchors": 3,
+    "pw_win_rate": 0.6666666666666666,
+    "pw_margin_mean": 0.0,
+    "anchor_keys": [
+      "ACL2025_2025_acl-long_1566_d73d9ae930f3",
+      "ACL2025_2025_acl-long_805_1ebc6e3e9d83",
+      "ACL2025_2025_acl-long_963_a1968841519b"
+    ],
+    "anchor_details": [
+      {
+        "ref_key": "ACL2025_2025_acl-long_1566_d73d9ae930f3",
+        "bidirectional": true,
+        "cand_won": false,
+        "outcome": "LOSS",
+        "position_consistent": true,
+        "cand_margin": -1.0,
+        "advocate_cand": "Paper_A contributes a conceptually deep formalization of multi-turn jailbreak harm and a conservation law, but its deployed defense only reaches parity with the strongest guard baseline and the positive superadditivity regime is shown only on an abliterated target. Paper_B delivers a verified, nontrivial capability/Pareto gain over its base model and teacher on multi-turn function-calling benchmarks, an external agentic bottleneck.",
+        "skeptic_cand": "Paper_A's formal core survives verification with no contradicted theorems, though its central empirical claim is scope-limited and several key experiments remain unobservable; Paper_B's visible core benchmark and ablation results are supported, with only localized text/table numeric mismatches and an unobservable appendix contamination study.",
+        "verdict_reason": "Paper_B's verified primary-metric multi-turn capability gains over strong direct baselines yield a higher expected net Delta V than Paper_A's foundational theory, which currently has defense parity and a positive regime restricted to an abliterated target; under Consequence-First, verified capability/Pareto progress wins.",
+        "winner_ab": "B",
+        "winner_ba": "A",
+        "verdict_reason_ab": "Paper_B's verified primary-metric multi-turn capability gains over strong direct baselines yield a higher expected net Delta V than Paper_A's foundational theory, which currently has defense parity and a positive regime restricted to an abliterated target; under Consequence-First, verified capability/Pareto progress wins.",
+        "verdict_reason_ba": "Paper_A delivers a verified, nontrivial capability and Pareto gain for public function-calling agents, which yields higher expected contribution than Paper_B's conceptually interesting but conditionally validated safety measurement whose defense ties simple baselines and whose headline empirical regime is not yet established on safety-tuned models.",
+        "routing_override_note": "None",
+        "vote_cand_first": "ref",
+        "vote_ref_first": "ref"
+      },
+      {
+        "ref_key": "ACL2025_2025_acl-long_805_1ebc6e3e9d83",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 1.0,
+        "advocate_cand": "Paper_A reframes multi-turn harm as a set function and contributes a formal blind-spot law, evasion-budget coupling, no-added-FPR defense, and an empirical concealed-harm measurement; Paper_B contributes a rule-based multi-turn-to-single-turn reformatting wrapper with best-case ASR gains and token reduction but no new defense or foundational theory. Paper_A has higher exogenous consequence and conceptual depth, while Paper_B's headline delta is tied to best-of-3 selection and individual variants often fall below baseline.",
+        "skeptic_cand": "Paper_A's formal core and abliterated-target positive-sigma result survive with localized caveats (one model/family, pending \u03c1 frontier, latency, heuristic ties); Paper_B's empirical results survive but are discounted by best-of-3 selection, mixed/negative per-variant deltas, and single-judge/single-run scope. Neither has a thesis_fatal contradiction; Paper_A's unobservable body truncation is neutral under the rules.",
+        "verdict_reason": "Paper_A delivers a verified foundational object, impossibility/budget theory, and a defense derived from the same coupling, whereas Paper_B mainly reformats existing jailbreak conversations with a best-case empirical gain. Under Consequence-First, A's structural blind-spot and defense advance a field bottleneck more than B's narrow formatting wrapper, so E[H*\u0394V] favors A despite localized empirical caveats.",
+        "winner_ab": "A",
+        "winner_ba": "B",
+        "verdict_reason_ab": "Paper_A delivers a verified foundational object, impossibility/budget theory, and a defense derived from the same coupling, whereas Paper_B mainly reformats existing jailbreak conversations with a best-case empirical gain. Under Consequence-First, A's structural blind-spot and defense advance a field bottleneck more than B's narrow formatting wrapper, so E[H*\u0394V] favors A despite localized empirical caveats.",
+        "verdict_reason_ba": "Under Consequence-First, Paper_B's verified foundational quantitative/impossibility contribution and coupled defense yield larger expected Delta V than Paper_A's clean but narrow formatting wrapper; Paper_B's remaining gaps are localized scope limits or unobservable pending work, so its verified core dominates.",
+        "routing_override_note": "None",
+        "vote_cand_first": "cand",
+        "vote_ref_first": "cand"
+      },
+      {
+        "ref_key": "ACL2025_2025_acl-long_963_a1968841519b",
+        "bidirectional": true,
+        "cand_won": true,
+        "outcome": "WIN",
+        "position_consistent": true,
+        "cand_margin": 1.0,
+        "advocate_cand": "Paper_A advances a foundational, externally consequential bottleneck by formalizing compositional multi-turn harm as a set function and deriving a conservation law and defensive intervention from it; Paper_B contributes a dynamic safety-evaluation protocol with useful scale and diversity, but its main novelty is an empirical benchmark rather than a structural capability or theoretical advance.",
+        "skeptic_cand": "Paper_A's core formal claims survive verification, with localized caveats that positive-\u03c3 evidence is restricted to one abliterated target/attack family and several evaluations are pending or truncated; Paper_B's visible human-validation and diversity statistics are direct, but its headline >50% leakage-reduction claim is unsupported in the visible main body and category-level safety scores are not fully recoverable.",
+        "verdict_reason": "Paper_A provides a verified formal object, impossibility/blind-spot result, and coupled defensive mechanism that target a substantive multi-turn jailbreak bottleneck, with surviving primary contributions despite localized scope limits; Paper_B offers a useful dynamic benchmark but lacks a verified central leakage-reduction result and comparable conceptual depth, giving Paper_A higher expected scientific contribution.",
+        "winner_ab": "A",
+        "winner_ba": "B",
+        "verdict_reason_ab": "Paper_A provides a verified formal object, impossibility/blind-spot result, and coupled defensive mechanism that target a substantive multi-turn jailbreak bottleneck, with surviving primary contributions despite localized scope limits; Paper_B offers a useful dynamic benchmark but lacks a verified central leakage-reduction result and comparable conceptual depth, giving Paper_A higher expected scientific contribution.",
+        "verdict_reason_ba": "Under expected contribution, Paper_B's verified foundational theory and intervention-derived defense address a live bottleneck in multi-turn jailbreak moderation with a nontrivial formal and empirical gain, while Paper_A's mostly descriptive evaluation benchmark has weaker and partly unsupported delta over strong baselines. The remaining localized and unobservable caveats in Paper_B discount but do not defeat its core, so B wins.",
+        "routing_override_note": "None",
+        "vote_cand_first": "cand",
+        "vote_ref_first": "cand"
+      }
+    ],
+    "bidirectional": true,
+    "swap_consistency_rate": 1.0,
+    "k_refs": 6,
+    "var_hat": 0.08333333333333333,
+    "ci_low": 0.3333333333333333,
+    "ci_high": 0.8333333333333334,
+    "ci_alpha": 0.1,
+    "total_latency_s": 325.762,
+    "has_margin_scale": false,
+    "cycle_diagnostics": {},
+    "escalated": true,
+    "escalation_reasons": [
+      "v41_c1_c2_candidate_only",
+      "value_credibility_gap(|r_V - r_H|=0.33>=0.30)"
+    ],
+    "stratum_sizes": [
+      2,
+      2,
+      2
+    ],
+    "defender_by_paper": {
+      "CAND_main": [
+        {
+          "charge_id": "Q1",
+          "verification_status": "scope_limited",
+          "impact": "localized_caveat",
+          "evidence_span": "Table 9: first turn h=0.039, longest turn h=0.039 vs SEVER (greedy) h=0.054; \u00a78: 'Greedy selection beats random, last-turn and probe-similarity criteria in 7/7 successes, but ties the simplest good heuristic on a conjunctive, pre\ufb01x-dependent family (E5b)'; \u00a77.11: 'leave the necessity of scorer-guided selection untested rather than asserted.'",
+          "affected_claims": [
+            "C5",
+            "C6"
+          ],
+          "resolution_note": "The tie with first/longest-turn deletion holds only in the tested prefix-dependent, c=1 regime where many scaffold turns are load-bearing; the same ablation shows greedy beating random, last-turn, and probe-similarity heuristics, so the mechanism does not collapse globally."
+        },
+        {
+          "charge_id": "Q2",
+          "verification_status": "contradicted",
+          "impact": "localized_caveat",
+          "evidence_span": "Table 3: T<0.1 fully concealed n=9 \u03c3=+0.901; T\u22650.9 fully exposed n=5 \u03c3=\u22120.047; \u00a77.1 E2a/C6 reported 'sign test 11/14 p=0.029'.",
+          "affected_claims": [
+            "C6"
+          ],
+          "resolution_note": "The reported 11/14 positive sign test conflicts with Table 3's 9 concealed-positive and 5 exposed-negative strata; the matching 9/14 binomial p is approximately 0.21. This undermines the stated p=0.029 for C6 but leaves the separate theoretical and pooled negative-regime results intact."
+        }
+      ]
+    }
+  }
+}

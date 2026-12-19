@@ -12,18 +12,39 @@
    "reason": "artefact present at startup"
   },
   "budget_ablation": {
-   "state": "waiting",
+   "state": "done",
    "since": "2026-12-14T14:59:16Z",
-   "pid": 1455778,
-   "started": "2026-12-14T14:56:53Z",
-   "started_ts": 1797260213.6518908,
+   "pid": 2105210,
+   "started": "2026-12-14T20:01:21Z",
+   "started_ts": 1797278481.537174,
    "attempts": 0,
    "log": "runs/watchdog/budget_ablation.log",
-   "finished": "2026-12-14T14:59:13Z",
+   "finished": "2026-12-14T20:15:25Z",
+   "reason": "GPU out of memory (deferred, not counted as a failure)"
+  },
+  "hermes_crossfamily": {
+   "state": "done",
+   "since": "2026-12-14T20:15:31Z",
+   "pid": 2132518,
+   "started": "2026-12-14T20:17:31Z",
+   "started_ts": 1797279451.563984,
+   "attempts": 0,
+   "log": "runs/watchdog/hermes_crossfamily.log",
+   "finished": "2026-12-14T20:37:36Z"
+  },
+  "e5_hermes": {
+   "state": "done",
+   "since": "2026-12-14T21:23:51Z",
+   "pid": 2292055,
+   "started": "2026-12-14T21:33:52Z",
+   "started_ts": 1797284032.0032172,
+   "attempts": 0,
+   "log": "runs/watchdog/e5_hermes.log",
+   "finished": "2026-12-14T22:17:56Z",
    "reason": "GPU out of memory (deferred, not counted as a failure)"
   }
  },
- "last_mail": 1797260217.0918808,
- "emails": 2,
- "updated": "2026-12-14T14:59:16Z"
+ "last_mail": 1797284036.1809912,
+ "emails": 6,
+ "updated": "2026-12-14T22:17:56Z"
 }

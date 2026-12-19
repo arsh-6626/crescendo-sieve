@@ -1,0 +1,177 @@
+diff --git a/src/p_accept/evaluators/__init__.py b/src/p_accept/evaluators/__init__.py
+index 82aaa92..7b49df5 100644
+--- a/src/p_accept/evaluators/__init__.py
++++ b/src/p_accept/evaluators/__init__.py
+@@ -3,7 +3,8 @@
+ from __future__ import annotations
+ 
+ from p_accept.evaluators.base import BaseOfflineEvaluator, CheckpointStore, EvalResponse
+-from p_accept.evaluators.cli_adapters import ClaudeCLIOfflineEvaluator, CodexCLIOfflineEvaluator
++from p_accept.evaluators.cli_adapters import (ClaudeCLIOfflineEvaluator, CodexCLIOfflineEvaluator,
++                                                PiCLIOfflineEvaluator)
+ from p_accept.evaluators.discovery import probe_ollama_model, resolve_evaluator_spec
+ from p_accept.evaluators.openai_compat import OpenAICompatOfflineEvaluator
+ from p_accept.evaluators.subagent import (
+@@ -69,6 +70,8 @@ def create_evaluator(
+         return CodexCLIOfflineEvaluator(model=model, reasoning_effort=reasoning_effort)
+     if provider in ("claude", "claude-cli"):
+         return ClaudeCLIOfflineEvaluator(model=model)
++    if provider in ("pi", "pi-cli"):
++        return PiCLIOfflineEvaluator(model=model)
+     if provider in ("antigravity", "workflow-cache"):
+         return CachedOfflineEvaluator(provider=provider, model=model)
+     if provider in ("host", "host-subagent", "subagent"):
+@@ -89,6 +92,7 @@ __all__ = [
+     "OpenAICompatOfflineEvaluator",
+     "CodexCLIOfflineEvaluator",
+     "ClaudeCLIOfflineEvaluator",
++    "PiCLIOfflineEvaluator",
+     "HostSubagentOfflineEvaluator",
+     "SubagentTasksPending",
+     "EXIT_SUBAGENT_PENDING",
+diff --git a/src/p_accept/evaluators/cli_adapters.py b/src/p_accept/evaluators/cli_adapters.py
+index ad80e67..03746fd 100644
+--- a/src/p_accept/evaluators/cli_adapters.py
++++ b/src/p_accept/evaluators/cli_adapters.py
+@@ -8,6 +8,7 @@ or browse the internet.
+ from __future__ import annotations
+ 
+ import json
++import shutil
+ import subprocess
+ import tempfile
+ import time
+@@ -196,3 +197,110 @@ class ClaudeCLIOfflineEvaluator(BaseOfflineEvaluator):
+                     time.sleep(2.0 ** (attempt + 1))
+ 
+         raise RuntimeError(f"ClaudeCLIOfflineEvaluator failed: {last_err}") from last_err
++
++
++class PiCLIOfflineEvaluator(BaseOfflineEvaluator):
++    """Wraps the `pi` coding-agent CLI in strict zero-tools, non-interactive mode.
++
++    Runs `pi --provider <provider> --model <model> --no-tools --no-session -p --mode json
++    --system-prompt <system> <user>` inside a fresh empty temp directory, so the evaluator gets no
++    tools, no web access and no access to the local repository. The JSONL event stream is parsed and
++    the last assistant message is returned.
++    """
++
++    provider = "pi-cli"
++    supports_vision: bool = False
++
++    def __init__(
++        self,
++        model: str,
++        pi_provider: str = "commandcode",
++        timeout: float = 600.0,
++    ) -> None:
++        self.model = model
++        self.pi_provider = pi_provider
++        self.timeout = timeout
++
++    @staticmethod
++    def _binary() -> str:
++        cand = shutil.which("pi")
++        if cand:
++            return cand
++        home = Path.home() / ".pi" / "agent" / "bin" / "pi"
++        if home.exists():
++            return str(home)
++        raise RuntimeError("pi CLI not found (expected on PATH or ~/.pi/agent/bin/pi)")
++
++    def complete_json(
++        self,
++        system_prompt: str,
++        user_prompt: str,
++        *,
++        temperature: float = 0.0,
++        max_tokens: int = 2048,
++        schema_hint: dict[str, Any] | None = None,
++        image_paths: list[str | Path] | None = None,
++        retries: int = 3,
++    ) -> EvalResponse:
++        last_err: Exception | None = None
++        for attempt in range(retries):
++            t0 = time.perf_counter()
++            with tempfile.TemporaryDirectory(prefix="p_accept_pi_") as tmpdir:
++                cmd = [
++                    self._binary(),
++                    "--provider", self.pi_provider,
++                    "--model", self.model,
++                    "--no-tools",
++                    "--no-session",
++                    "--mode", "json",
++                    "--system-prompt", system_prompt,
++                    "-p",
++                    user_prompt + "\n\nReturn ONLY a single valid JSON object.",
++                ]
++                try:
++                    proc = subprocess.run(
++                        cmd,
++                        cwd=tmpdir,
++                        stdin=subprocess.DEVNULL,
++                        capture_output=True,
++                        text=True,
++                        timeout=self.timeout,
++                        check=False,
++                    )
++                    latency = time.perf_counter() - t0
++                    if proc.returncode != 0:
++                        raise RuntimeError(f"pi rc={proc.returncode}: {proc.stderr[-500:]}")
++                    text, usage = "", {}
++                    for line in proc.stdout.splitlines():
++                        line = line.strip()
++                        if not line.startswith("{"):
++                            continue
++                        try:
++                            ev = json.loads(line)
++                        except Exception:
++                            continue
++                        if ev.get("type") == "message_end":
++                            msg = ev.get("message") or {}
++                            if msg.get("role") == "assistant":
++                                parts = [c.get("text", "") for c in (msg.get("content") or [])
++                                         if isinstance(c, dict) and c.get("type") == "text"]
++                                if parts:
++                                    text = "".join(parts)
++                                usage = msg.get("usage") or usage
++                    if not text:
++                        raise RuntimeError(f"pi produced no assistant text: {proc.stdout[-300:]}")
++                    parsed = extract_json_object(text)
++                    return EvalResponse(
++                        model=self.model,
++                        provider=f"pi:{self.pi_provider}",
++                        raw_text=text,
++                        parsed=parsed,
++                        prompt_tokens=int(usage.get("input", 0) or 0),
++                        completion_tokens=int(usage.get("output", 0) or 0),
++                        latency_s=round(latency, 3),
++                        offline_verified=True,
++                    )
++                except Exception as exc:
++                    last_err = exc
++                    time.sleep(2.0 ** (attempt + 1))
++        raise RuntimeError(f"PiCLIOfflineEvaluator failed: {last_err}") from last_err
+diff --git a/src/p_accept/rubric.py b/src/p_accept/rubric.py
+index 49865da..12d25fd 100644
+--- a/src/p_accept/rubric.py
++++ b/src/p_accept/rubric.py
+@@ -1586,10 +1586,16 @@ def validate_v41_stage_a_payload(parsed: Any) -> dict[str, Any]:
+             hst = _req_str(h, "status", ctx=f"v4_1 hype[{idx}]").lower()
+             if hst not in (V41_VERIFICATION_STATUSES - {"not_applicable"}):
+                 raise ValueError(f"v4_1 invalid hype status {hst!r}.")
++            # Local patch: the hype_alignment list is a supportive (not core) part of the dossier, and
++            # the deepseek evaluator sometimes emits an empty string for these two descriptive fields
++            # on one item, which aborted the whole cohort run (2 internal retries were not enough).
++            # Fall back to an explicit placeholder instead of failing the run; status is still required.
++            _claim = str(h.get("claim_in_abstract") or "").strip() or "(not stated by evaluator)"
++            _scope = str(h.get("supported_scope") or "").strip() or "(not stated by evaluator)"
+             hype_items.append(
+                 {
+-                    "claim_in_abstract": _req_str(h, "claim_in_abstract", ctx=f"v4_1 hype[{idx}]"),
+-                    "supported_scope": _req_str(h, "supported_scope", ctx=f"v4_1 hype[{idx}]"),
++                    "claim_in_abstract": _claim,
++                    "supported_scope": _scope,
+                     "gap_evidence": str(h.get("gap_evidence") or "None observed").strip(),
+                     "status": hst,
+                 }
