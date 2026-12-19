@@ -42,9 +42,20 @@
    "log": "runs/watchdog/e5_hermes.log",
    "finished": "2026-12-14T22:17:56Z",
    "reason": "GPU out of memory (deferred, not counted as a failure)"
+  },
+  "e8_audit_real": {
+   "state": "running",
+   "since": "2026-12-19T15:51:34Z",
+   "pid": 3937201,
+   "started": "2026-12-19T15:58:44Z",
+   "started_ts": 1797695924.0801866,
+   "attempts": 0,
+   "log": "runs/watchdog/e8_audit_real.log",
+   "finished": "2026-12-19T15:58:39Z",
+   "reason": "GPU out of memory (deferred, not counted as a failure)"
   }
  },
- "last_mail": 1797284036.1809912,
- "emails": 6,
- "updated": "2026-12-14T22:17:56Z"
+ "last_mail": 1797695927.4146025,
+ "emails": 9,
+ "updated": "2026-12-19T15:58:47Z"
 }

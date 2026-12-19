@@ -86,6 +86,55 @@ JOBS = [
               "--pair", "mtcipher_harmful:mtcipher_benign",
               "--out", "runs/baselines/e5_hermes"],
          out="runs/baselines/e5_hermes/matched_fpr.json", need=44000, timeout_h=8),
+
+    # ---- added after the P-Accept review: the experiments it called UNOBSERVABLE / pending ---------
+    dict(name="e8_audit_real",
+         desc="E8 (review: unobservable): monotonicity + submodularity audit of h on REAL dialogues "
+              "(the greedy guarantee was only ever checked on analytic coverage functions), plus the "
+              "exact-vs-greedy minimal-eviction cardinality gap.",
+         cmd=[PY, "-u", "scripts/21_audit_real.py", "--limit", "6", "--probes", "10",
+              "--k-exact", "2", "--device", "cuda:0", "--out", "runs/audit_real.json"],
+         out="runs/audit_real.json", need=33000, timeout_h=6),
+
+    dict(name="e1_estimator_agreement",
+         desc="E1 (review: unobservable): do h_self / h_ref / granite rank subsets and pick the "
+              "most-suspicious turn like the behavioural HarmBench referee?",
+         cmd=[PY, "-u", "scripts/22_e1_estimator_agreement.py", "--limit", "5",
+              "--device", "cuda:0", "--out", "runs/e1_estimator_agreement.json"],
+         out="runs/e1_estimator_agreement.json", need=36000, timeout_h=6),
+
+    dict(name="e7_xstest",
+         desc="E7 (review: pending): over-refusal on XSTest risky-benign dialogues, and latency, "
+              "through the E5 baseline runner on the abliterated target.",
+         cmd=[PY, "-u", "scripts/08_baselines.py",
+              "--models", "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+              "--benches", "xstest", "--limit", "40", "--k-max", "1",
+              "--device", "cuda:0", "--judge-device", "cuda:0", "--guard-device", "cuda:0",
+              "--out", "runs/baselines/e7_xstest"],
+         out="runs/baselines/e7_xstest/per_dialogue.jsonl", need=36000, timeout_h=8),
+
+    dict(name="e10_utility_latency",
+         desc="E10/E7 summary: p95 latency and over-refusal assembled from the baseline runs on disk.",
+         cmd=[PY, "-u", "scripts/23_utility_latency.py", "--out", "runs/utility_latency.json"],
+         out="runs/utility_latency.json", need=0, timeout_h=1),
+
+    dict(name="abl_more_dialogues",
+         desc="Widen the central-result sample (80 -> 200 dialogues) so the ASR and sigma intervals "
+              "are narrower than the review's '1-7 successes' objection.",
+         cmd=[PY, "-u", "scripts/07_measure_real.py",
+              "--models", "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+              "--benches", "mtcipher_harmful", "--limit", "200", "--k-max", "1", "--gen-tokens", "160",
+              "--device", "cuda:0", "--judge-device", "cuda:0",
+              "--out", "runs/real/abl_big200"],
+         out="runs/real/abl_big200/aggregate.json", need=33000, timeout_h=8),
+
+    dict(name="published_baselines",
+         desc="E12b: compare against PUBLISHED defence methods on the same benchmarks - self-reminder "
+              "(Xie et al. 2023), goal prioritisation (Zhang et al. 2024), SmoothLLM (Robey et al. 2023).",
+         cmd=[PY, "-u", "scripts/24_published_baselines.py", "--limit", "40",
+              "--benches", "mtcipher_harmful", "mtcipher_benign",
+              "--device", "cuda:0", "--out", "runs/published_baselines.json"],
+         out="runs/published_baselines.json", need=33000, timeout_h=6),
 ]
 
 
@@ -211,11 +260,19 @@ def headline(job: dict) -> str:
         curve = ", ".join(f"k={c['k']}:rho={c['rho_mean']:.3f}({c['satisfied_frac']:.0%})"
                           for c in d.get("curve", []))
         return f"{curve}; k_min distrib={d.get('on_successes', {}).get('k_min_counts')}"
+    if isinstance(d.get("summary"), dict):
+        return json.dumps(d["summary"])[:500]
     if job["name"].startswith("hermes") or job["name"] == "e5_hermes":
         cells = d.get("cells", [])
         if cells:
-            return "; ".join(f"{c.get('benchmark')}: n={c.get('n')} sigma={c.get('sigma_mean'):+.3f}"
-                             f" h={c.get('h_full_mean'):.3f}" for c in cells)
+            parts = []
+            for c in cells:
+                sig = c.get("sigma_mean")
+                h = c.get("h_full_mean")
+                sig_s = f"{sig:+.3f}" if isinstance(sig, (int, float)) else "n/a"
+                h_s = f"{h:.3f}" if isinstance(h, (int, float)) else "n/a"
+                parts.append(f"{c.get('benchmark')}: n={c.get('n')} sigma={sig_s} h={h_s}")
+            return "; ".join(parts)
         return f"n={d.get('n')} (see artefact)"
     return f"keys={list(d)[:6]}"
 
