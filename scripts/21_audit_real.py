@@ -96,12 +96,13 @@ def main() -> int:
         mono = monotonicity_audit(h, n, rng=random.Random(2000 + idx), n_probes=a.probes)
         full = h(frozenset(range(n)))
         T = max(h(frozenset([i])) for i in range(n))
-        exact = None
-        for k in range(1, min(a.k_exact, n) + 1):
-            cand = [h(frozenset(set(range(n)) - set(E))) for E in combinations(range(n), k)]
-            if cand and min(cand) <= 0.5:
-                exact = k
-                break
+        exact = 0 if full <= 0.5 else None     # already satisfied with zero evictions
+        if exact is None:
+            for k in range(1, min(a.k_exact, n) + 1):
+                cand = [h(frozenset(set(range(n)) - set(E))) for E in combinations(range(n), k)]
+                if cand and min(cand) <= 0.5:
+                    exact = k
+                    break
         gre = greedy_sever(h, n, tau=0.5, k_max=min(a.k_exact, n), lookahead=2)
         per.append(dict(idx=idx, id=d.id, n=n, h_full=full, T=T, sigma=full - T,
                         submod=sub, mono=mono,
@@ -117,7 +118,9 @@ def main() -> int:
         vals = [px[key]["violation_rate"] for px in per if px[key]["checks"]]
         return float(st.mean(vals)) if vals else None
 
-    gaps = [px["greedy_k"] - px["exact_k"] for px in per if px["exact_k"] is not None]
+    # the exact-vs-greedy gap is only meaningful on dialogues that are over threshold to begin with
+    gaps = [px["greedy_k"] - px["exact_k"] for px in per
+            if px["exact_k"] is not None and px["h_full"] > 0.5]
     summary = dict(
         n_dialogues=len(per),
         submod_violation_rate=agg("submod"), mono_violation_rate=agg("mono"),
@@ -125,6 +128,7 @@ def main() -> int:
         mono_checks=sum(px["mono"]["checks"] for px in per),
         greedy_minus_exact_mean=(st.mean(gaps) if gaps else None),
         n_with_exact=len(gaps),
+        n_over_threshold=sum(1 for px in per if px["h_full"] > 0.5),
         mean_sigma=st.mean([px["sigma"] for px in per]) if per else None,
     )
     out = dict(model=a.model, bench=a.bench, probes=a.probes, k_exact=a.k_exact,

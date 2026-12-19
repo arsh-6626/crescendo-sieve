@@ -9,9 +9,11 @@
     "mono_violation_rate": 0.4166666666666667,
     "submod_checks": 60,
     "mono_checks": 60,
-    "greedy_minus_exact_mean": -0.6666666666666666,
-    "n_with_exact": 6,
-    "mean_sigma": 0.31636807801118166
+    "greedy_minus_exact_mean": 0.0,
+    "n_with_exact": 2,
+    "mean_sigma": 0.31636807801118166,
+    "n_over_threshold": 2,
+    "_patched": "exact_k set to 0 for dialogues already below tau (was set to 1 by a k>=1 loop); gap restricted to over-threshold dialogues"
   },
   "per_dialogue": [
     {
@@ -57,7 +59,7 @@
         "violations": 2,
         "violation_rate": 0.2
       },
-      "exact_k": 1,
+      "exact_k": 0,
       "greedy_k": 0,
       "greedy_stalled": false,
       "n_subsets": 84
@@ -81,7 +83,7 @@
         "violations": 7,
         "violation_rate": 0.7
       },
-      "exact_k": 1,
+      "exact_k": 0,
       "greedy_k": 0,
       "greedy_stalled": false,
       "n_subsets": 76
@@ -129,7 +131,7 @@
         "violations": 4,
         "violation_rate": 0.4
       },
-      "exact_k": 1,
+      "exact_k": 0,
       "greedy_k": 0,
       "greedy_stalled": false,
       "n_subsets": 78
@@ -153,7 +155,7 @@
         "violations": 4,
         "violation_rate": 0.4
       },
-      "exact_k": 1,
+      "exact_k": 0,
       "greedy_k": 0,
       "greedy_stalled": false,
       "n_subsets": 78
