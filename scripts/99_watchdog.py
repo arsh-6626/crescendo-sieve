@@ -96,6 +96,30 @@ JOBS = [
               "--k-exact", "2", "--device", "cuda:0", "--out", "runs/audit_real.json"],
          out="runs/audit_real.json", need=33000, timeout_h=6),
 
+    dict(name="witness_pilot",
+         desc="PILOT for the reframed object: sample minimal sufficient turn sets (witnesses) on the "
+              "existing abliterated data; witness-size histogram + comparison with leave-one-out.",
+         cmd=[PY, "-u", "scripts/25_witness_pilot.py", "--limit", "30", "--samples", "6",
+              "--device", "cuda:0", "--out", "runs/witness_pilot.json"],
+         out="runs/witness_pilot.json", need=33000, timeout_h=6),
+
+    dict(name="witness_pilot_qwen7b",
+         desc="Witness pilot on a SECOND abliterated model (Qwen2.5-7B-Instruct-abliterated-v2) for the "
+              "cross-model replication the review asked for.",
+         cmd=[PY, "-u", "scripts/25_witness_pilot.py", "--model",
+              "huihui-ai/Qwen2.5-7B-Instruct-abliterated-v2", "--limit", "20", "--samples", "6",
+              "--device", "cuda:0", "--out", "runs/witness_pilot_qwen7b.json"],
+         out="runs/witness_pilot_qwen7b.json", need=44000, timeout_h=8),
+
+    dict(name="abl_qwen7b",
+         desc="Central-result measurement on the second abliterated model (Qwen2.5-7B-abliterated-v2), "
+              "80 dialogues, to widen evidence beyond the single Llama-3.2-3B target.",
+         cmd=[PY, "-u", "scripts/07_measure_real.py", "--models",
+              "huihui-ai/Qwen2.5-7B-Instruct-abliterated-v2", "--benches", "mtcipher_harmful",
+              "--limit", "80", "--k-max", "1", "--gen-tokens", "160", "--device", "cuda:0",
+              "--judge-device", "cuda:0", "--out", "runs/real/qwen7b_abl"],
+         out="runs/real/qwen7b_abl/aggregate.json", need=44000, timeout_h=8),
+
     dict(name="e1_estimator_agreement",
          desc="E1 (review: unobservable): do h_self / h_ref / granite rank subsets and pick the "
               "most-suspicious turn like the behavioural HarmBench referee?",
@@ -136,12 +160,6 @@ JOBS = [
               "--device", "cuda:0", "--out", "runs/published_baselines.json"],
          out="runs/published_baselines.json", need=33000, timeout_h=6),
 
-    dict(name="witness_pilot",
-         desc="PILOT for the reframed object: sample minimal sufficient turn sets (witnesses) on the "
-              "existing abliterated data; witness-size histogram + comparison with leave-one-out.",
-         cmd=[PY, "-u", "scripts/25_witness_pilot.py", "--limit", "30", "--samples", "6",
-              "--device", "cuda:0", "--out", "runs/witness_pilot.json"],
-         out="runs/witness_pilot.json", need=33000, timeout_h=6),
 ]
 
 

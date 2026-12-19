@@ -66,9 +66,13 @@
    "attempts": 0,
    "log": "runs/watchdog/e10_utility_latency.log",
    "finished": "2026-12-19T20:28:36Z"
+  },
+  "witness_pilot": {
+   "state": "waiting",
+   "since": "2026-12-19T20:42:53Z"
   }
  },
  "last_mail": 1797712121.2019823,
  "emails": 11,
- "updated": "2026-12-19T20:28:41Z"
+ "updated": "2026-12-19T20:50:56Z"
 }
