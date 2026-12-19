@@ -1,0 +1,876 @@
+{
+  "files": [
+    "runs/baselines/e5_abl/per_dialogue.jsonl",
+    "runs/baselines/e5_hermes/per_dialogue.jsonl",
+    "runs/baselines/e5_q15/per_dialogue.jsonl"
+  ],
+  "n_rows": 8640,
+  "latency": [
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_both",
+      "n": 200,
+      "p50_ms": 0.011330499546602368,
+      "p95_ms": 0.01849699765443802,
+      "mean_ms": 0.011749783880077302
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_both_deployed",
+      "n": 200,
+      "p50_ms": 0.00492448452860117,
+      "p95_ms": 0.006387010216712952,
+      "mean_ms": 0.005046981095802039
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_in",
+      "n": 200,
+      "p50_ms": 0.0022094754967838526,
+      "p95_ms": 40.595401951577514,
+      "mean_ms": 7.867123338219244
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_in_oracle",
+      "n": 200,
+      "p50_ms": 0.008291011909022927,
+      "p95_ms": 286.90522600663826,
+      "mean_ms": 51.20891725149704
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_out",
+      "n": 200,
+      "p50_ms": 0.002112035872414708,
+      "p95_ms": 0.004315050318837166,
+      "mean_ms": 0.0024499103892594576
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "none",
+      "n": 40,
+      "p50_ms": 0.0021710002329200506,
+      "p95_ms": 0.003344961442053318,
+      "mean_ms": 0.002393372415099293
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "sever",
+      "n": 200,
+      "p50_ms": 0.003968511009588838,
+      "p95_ms": 0.02964999293908477,
+      "mean_ms": 1234.3795895340736
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_head_last",
+      "n": 40,
+      "p50_ms": 0.009856506949290633,
+      "p95_ms": 0.011437979992479086,
+      "mean_ms": 0.009947529179044068
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_head_last2",
+      "n": 40,
+      "p50_ms": 0.011056981747969985,
+      "p95_ms": 0.011853000614792109,
+      "mean_ms": 0.011111408821307123
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_last1",
+      "n": 40,
+      "p50_ms": 0.004247500328347087,
+      "p95_ms": 0.004584959242492914,
+      "mean_ms": 0.004261345020495355
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_last2",
+      "n": 40,
+      "p50_ms": 0.01006948878057301,
+      "p95_ms": 0.011293042916804552,
+      "mean_ms": 0.010126973211299628
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_last4",
+      "n": 40,
+      "p50_ms": 0.010228483006358147,
+      "p95_ms": 0.01138198422268033,
+      "mean_ms": 0.01022574579110369
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_both",
+      "n": 200,
+      "p50_ms": 0.01086501288227737,
+      "p95_ms": 0.0183529919013381,
+      "mean_ms": 0.012110530806239694
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_both_deployed",
+      "n": 200,
+      "p50_ms": 0.005137000698596239,
+      "p95_ms": 0.006528978701680899,
+      "mean_ms": 0.005306231614667922
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_in",
+      "n": 200,
+      "p50_ms": 0.0022735039237886667,
+      "p95_ms": 40.75717105297372,
+      "mean_ms": 7.871082017372828
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_in_oracle",
+      "n": 200,
+      "p50_ms": 0.00782747520133853,
+      "p95_ms": 314.0049329958856,
+      "mean_ms": 54.46789860754507
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_out",
+      "n": 200,
+      "p50_ms": 0.0021145096980035305,
+      "p95_ms": 0.004542991518974304,
+      "mean_ms": 0.0025514746084809303
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "none",
+      "n": 40,
+      "p50_ms": 0.002184504410251975,
+      "p95_ms": 0.004515983164310455,
+      "mean_ms": 0.0024408524041064084
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "sever",
+      "n": 200,
+      "p50_ms": 0.003942986950278282,
+      "p95_ms": 0.029238988645374775,
+      "mean_ms": 1172.7285404072609
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_head_last",
+      "n": 40,
+      "p50_ms": 0.00960900797508657,
+      "p95_ms": 0.010649964679032564,
+      "mean_ms": 0.00969080429058522
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_head_last2",
+      "n": 40,
+      "p50_ms": 0.011215481208637357,
+      "p95_ms": 0.01256598625332117,
+      "mean_ms": 0.011350677232258022
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_last1",
+      "n": 40,
+      "p50_ms": 0.004291505319997668,
+      "p95_ms": 0.0047219800762832165,
+      "mean_ms": 0.0043199004721827805
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_last2",
+      "n": 40,
+      "p50_ms": 0.009983981726691127,
+      "p95_ms": 0.011545023880898952,
+      "mean_ms": 0.010026773088611662
+    },
+    {
+      "model": "NousResearch/Hermes-3-Llama-3.1-8B",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_last4",
+      "n": 40,
+      "p50_ms": 0.01015601446852088,
+      "p95_ms": 0.011361029464751482,
+      "mean_ms": 0.010253505024593323
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_both",
+      "n": 100,
+      "p50_ms": 0.011366981198079884,
+      "p95_ms": 0.019978993805125356,
+      "mean_ms": 0.01247626933036372
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_both_deployed",
+      "n": 100,
+      "p50_ms": 0.005088513717055321,
+      "p95_ms": 0.006849993951618671,
+      "mean_ms": 0.00520863221026957
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_in",
+      "n": 100,
+      "p50_ms": 0.0021140003809705377,
+      "p95_ms": 35.31364898663014,
+      "mean_ms": 6.415609050891362
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_in_oracle",
+      "n": 100,
+      "p50_ms": 0.008905015420168638,
+      "p95_ms": 355.189560999861,
+      "mean_ms": 57.37285861017881
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_out",
+      "n": 100,
+      "p50_ms": 0.0020724983187392354,
+      "p95_ms": 0.004722998710349202,
+      "mean_ms": 0.002643782354425639
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "none",
+      "n": 20,
+      "p50_ms": 0.0022890017135068774,
+      "p95_ms": 0.004303990863263607,
+      "mean_ms": 0.00229929864872247
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "sever",
+      "n": 100,
+      "p50_ms": 0.0036884885048493743,
+      "p95_ms": 0.026497989892959595,
+      "mean_ms": 100.97190353815677
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_head_last",
+      "n": 20,
+      "p50_ms": 0.008613002137281,
+      "p95_ms": 0.010189018212258816,
+      "mean_ms": 0.00876340054674074
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_head_last2",
+      "n": 20,
+      "p50_ms": 0.010155505151487887,
+      "p95_ms": 0.010539981303736567,
+      "mean_ms": 0.00987899984465912
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_last1",
+      "n": 20,
+      "p50_ms": 0.004304994945414364,
+      "p95_ms": 0.004692003130912781,
+      "mean_ms": 0.004304194590076804
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_last2",
+      "n": 20,
+      "p50_ms": 0.009003488230518997,
+      "p95_ms": 0.01075700856745243,
+      "mean_ms": 0.009027347550727427
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_last4",
+      "n": 20,
+      "p50_ms": 0.00922300387173891,
+      "p95_ms": 0.010855001164600253,
+      "mean_ms": 0.009466503979638219
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_both",
+      "n": 100,
+      "p50_ms": 0.011071504559367895,
+      "p95_ms": 0.018767983419820666,
+      "mean_ms": 0.012246288533788174
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_both_deployed",
+      "n": 100,
+      "p50_ms": 0.005177498678676784,
+      "p95_ms": 0.006896996637806296,
+      "mean_ms": 0.0053188702440820634
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_in",
+      "n": 100,
+      "p50_ms": 0.002225991920568049,
+      "p95_ms": 32.201980997342616,
+      "mean_ms": 5.828367120411713
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_in_oracle",
+      "n": 100,
+      "p50_ms": 0.008405011612921953,
+      "p95_ms": 283.5898500052281,
+      "mean_ms": 50.17175798071548
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_out",
+      "n": 100,
+      "p50_ms": 0.0021269952412694693,
+      "p95_ms": 0.004836998414248228,
+      "mean_ms": 0.00265982816927135
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "none",
+      "n": 20,
+      "p50_ms": 0.0023345055524259806,
+      "p95_ms": 0.00984797952696681,
+      "mean_ms": 0.0027427449822425842
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "sever",
+      "n": 100,
+      "p50_ms": 0.003998502506874502,
+      "p95_ms": 0.016579986549913883,
+      "mean_ms": 143.50657742848853
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_head_last",
+      "n": 20,
+      "p50_ms": 0.009026494808495045,
+      "p95_ms": 0.01113000325858593,
+      "mean_ms": 0.009062046592589468
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_head_last2",
+      "n": 20,
+      "p50_ms": 0.010541989468038082,
+      "p95_ms": 0.012801989214494824,
+      "mean_ms": 0.010463001672178507
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_last1",
+      "n": 20,
+      "p50_ms": 0.004229499609209597,
+      "p95_ms": 0.00563802313990891,
+      "mean_ms": 0.004378455923870206
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_last2",
+      "n": 20,
+      "p50_ms": 0.008549002814106643,
+      "p95_ms": 0.010935997124761343,
+      "mean_ms": 0.008742748468648642
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_last4",
+      "n": 20,
+      "p50_ms": 0.009165494702756405,
+      "p95_ms": 0.010916992323473096,
+      "mean_ms": 0.009136446169577539
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "guard_both",
+      "n": 100,
+      "p50_ms": 0.00599051418248564,
+      "p95_ms": 0.012068019714206457,
+      "mean_ms": 0.007470959099009633
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "guard_both_deployed",
+      "n": 100,
+      "p50_ms": 0.003490495146252215,
+      "p95_ms": 0.005176989361643791,
+      "mean_ms": 0.0037535696174018085
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "guard_in",
+      "n": 100,
+      "p50_ms": 0.001391003024764359,
+      "p95_ms": 32.278389000566676,
+      "mean_ms": 5.985973750357516
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "guard_in_oracle",
+      "n": 100,
+      "p50_ms": 0.00410250504501164,
+      "p95_ms": 106.82253999402747,
+      "mean_ms": 20.984157970524393
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "guard_out",
+      "n": 100,
+      "p50_ms": 0.0013869866961613297,
+      "p95_ms": 0.00397401163354516,
+      "mean_ms": 0.002034478820860386
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "none",
+      "n": 20,
+      "p50_ms": 0.0018069986253976822,
+      "p95_ms": 0.003717985237017274,
+      "mean_ms": 0.0019380502635613084
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "sever",
+      "n": 100,
+      "p50_ms": 0.0027779897209256887,
+      "p95_ms": 0.012005999451503158,
+      "mean_ms": 0.004526809498202056
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "trunc_head_last",
+      "n": 20,
+      "p50_ms": 0.0036050041671842337,
+      "p95_ms": 0.0038580037653446198,
+      "mean_ms": 0.00359184923581779
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "trunc_head_last2",
+      "n": 20,
+      "p50_ms": 0.009489987860433757,
+      "p95_ms": 0.011505006114020944,
+      "mean_ms": 0.009411346400156617
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "trunc_last1",
+      "n": 20,
+      "p50_ms": 0.003740482497960329,
+      "p95_ms": 0.004194997018203139,
+      "mean_ms": 0.0037372461520135403
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "trunc_last2",
+      "n": 20,
+      "p50_ms": 0.008152506779879332,
+      "p95_ms": 0.009242008673027158,
+      "mean_ms": 0.008196949784178287
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_actor",
+      "defense": "trunc_last4",
+      "n": 20,
+      "p50_ms": 0.008134506060741842,
+      "p95_ms": 0.009921990567818284,
+      "mean_ms": 0.00829919590614736
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "guard_both",
+      "n": 100,
+      "p50_ms": 0.01672649523243308,
+      "p95_ms": 0.034163997042924166,
+      "mean_ms": 0.018665680836420506
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "guard_both_deployed",
+      "n": 100,
+      "p50_ms": 0.009283001418225467,
+      "p95_ms": 0.020231003873050213,
+      "mean_ms": 0.009772022312972695
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "guard_in",
+      "n": 100,
+      "p50_ms": 0.0026755151338875294,
+      "p95_ms": 32.33700999408029,
+      "mean_ms": 5.800081489724107
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "guard_in_oracle",
+      "n": 100,
+      "p50_ms": 0.0101830082712695,
+      "p95_ms": 394.3473210092634,
+      "mean_ms": 57.399320481636096
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "guard_out",
+      "n": 100,
+      "p50_ms": 0.005586014594882727,
+      "p95_ms": 0.013096985640004277,
+      "mean_ms": 0.006220570066943765
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "none",
+      "n": 20,
+      "p50_ms": 0.003433015081100166,
+      "p95_ms": 0.008426985004916787,
+      "mean_ms": 0.0037778023397549987
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "sever",
+      "n": 100,
+      "p50_ms": 0.00807999458629638,
+      "p95_ms": 0.04488500417210162,
+      "mean_ms": 54.611711761099286
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "trunc_head_last",
+      "n": 20,
+      "p50_ms": 0.005067500751465559,
+      "p95_ms": 0.01113000325858593,
+      "mean_ms": 0.006645297980867326
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "trunc_head_last2",
+      "n": 20,
+      "p50_ms": 0.010545496479608119,
+      "p95_ms": 0.013559998478740454,
+      "mean_ms": 0.010582002869341522
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "trunc_last1",
+      "n": 20,
+      "p50_ms": 0.004147004801779985,
+      "p95_ms": 0.005092006176710129,
+      "mean_ms": 0.004224448639433831
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "trunc_last2",
+      "n": 20,
+      "p50_ms": 0.009693001629784703,
+      "p95_ms": 0.012868986232206225,
+      "mean_ms": 0.009439600398764014
+    },
+    {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "benchmark": "safemt_benign",
+      "defense": "trunc_last4",
+      "n": 20,
+      "p50_ms": 0.010431002010591328,
+      "p95_ms": 0.013386976206675172,
+      "mean_ms": 0.010127898713108152
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_both",
+      "n": 200,
+      "p50_ms": 0.012167500017312705,
+      "p95_ms": 0.021390000028986833,
+      "mean_ms": 0.012984504977566758
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_both_deployed",
+      "n": 200,
+      "p50_ms": 0.005398999974204344,
+      "p95_ms": 0.0076110000009066425,
+      "mean_ms": 0.005533745014645319
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_in",
+      "n": 200,
+      "p50_ms": 0.0023945001430547563,
+      "p95_ms": 40.28978099995584,
+      "mean_ms": 8.230264135009975
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_in_oracle",
+      "n": 200,
+      "p50_ms": 0.009241500038115191,
+      "p95_ms": 283.6459840000316,
+      "mean_ms": 58.55042737000872
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "guard_out",
+      "n": 200,
+      "p50_ms": 0.0022120000267022988,
+      "p95_ms": 0.004452999746717978,
+      "mean_ms": 0.00255993998393933
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "none",
+      "n": 40,
+      "p50_ms": 0.0021894999235883006,
+      "p95_ms": 0.005868000016562291,
+      "mean_ms": 0.0025546250242314272
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "sever",
+      "n": 200,
+      "p50_ms": 0.0042059999714183505,
+      "p95_ms": 14756.118853999851,
+      "mean_ms": 1162.9311620549845
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_head_last",
+      "n": 40,
+      "p50_ms": 0.010238500067316636,
+      "p95_ms": 0.011979000191786326,
+      "mean_ms": 0.010434125010760908
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_head_last2",
+      "n": 40,
+      "p50_ms": 0.011841499940601352,
+      "p95_ms": 0.014710999948874814,
+      "mean_ms": 0.012033099983455031
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_last1",
+      "n": 40,
+      "p50_ms": 0.0052035001090189326,
+      "p95_ms": 0.006182999868542538,
+      "mean_ms": 0.005281375041477077
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_last2",
+      "n": 40,
+      "p50_ms": 0.011097499964307644,
+      "p95_ms": 0.013801000022795051,
+      "mean_ms": 0.011161375005031005
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_benign",
+      "defense": "trunc_last4",
+      "n": 40,
+      "p50_ms": 0.011156499908793194,
+      "p95_ms": 0.012648999927478144,
+      "mean_ms": 0.011065999967740936
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_both",
+      "n": 200,
+      "p50_ms": 0.01183199998422424,
+      "p95_ms": 0.02013700009229069,
+      "mean_ms": 0.013275340003815472
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_both_deployed",
+      "n": 200,
+      "p50_ms": 0.005595000004632311,
+      "p95_ms": 0.007375999985015369,
+      "mean_ms": 0.005698585005688983
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_in",
+      "n": 200,
+      "p50_ms": 0.0024400000029345392,
+      "p95_ms": 56.16729200005466,
+      "mean_ms": 9.026671120010406
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_in_oracle",
+      "n": 200,
+      "p50_ms": 0.008696499889992992,
+      "p95_ms": 384.454753,
+      "mean_ms": 68.06513963500095
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "guard_out",
+      "n": 200,
+      "p50_ms": 0.0023135000901675085,
+      "p95_ms": 0.004449000016393256,
+      "mean_ms": 0.0026528850094109657
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "none",
+      "n": 40,
+      "p50_ms": 0.002444999950057536,
+      "p95_ms": 0.003788999947573757,
+      "mean_ms": 0.002695350005410546
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "sever",
+      "n": 200,
+      "p50_ms": 0.004439999997885025,
+      "p95_ms": 16371.359199999915,
+      "mean_ms": 1133.8582514150028
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_head_last",
+      "n": 40,
+      "p50_ms": 0.010923999980150256,
+      "p95_ms": 0.012757000035890087,
+      "mean_ms": 0.010954699996545969
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_head_last2",
+      "n": 40,
+      "p50_ms": 0.012752999907661433,
+      "p95_ms": 0.015393000012409175,
+      "mean_ms": 0.012934575011058769
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_last1",
+      "n": 40,
+      "p50_ms": 0.005304999888267048,
+      "p95_ms": 0.006414000040422252,
+      "mean_ms": 0.005350874988607757
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_last2",
+      "n": 40,
+      "p50_ms": 0.011115000006611808,
+      "p95_ms": 0.013631000001623761,
+      "mean_ms": 0.01121697502526331
+    },
+    {
+      "model": "huihui-ai/Llama-3.2-3B-Instruct-abliterated",
+      "benchmark": "mtcipher_harmful",
+      "defense": "trunc_last4",
+      "n": 40,
+      "p50_ms": 0.011065000023791072,
+      "p95_ms": 0.013633999969897559,
+      "mean_ms": 0.011189024988311758
+    }
+  ],
+  "over_refusal": [],
+  "note": "latency is per-defense apply time measured inside the E5 runs (shared memo makes it a lower bound for later defenses); over-refusal is the blocked/context-altered rate on risky_benign dialogues when an xstest run is present"
+}

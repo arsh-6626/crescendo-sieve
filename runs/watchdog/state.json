@@ -57,9 +57,18 @@
   "e1_estimator_agreement": {
    "state": "waiting",
    "since": "2026-12-19T16:10:51Z"
+  },
+  "e10_utility_latency": {
+   "state": "done",
+   "pid": 405769,
+   "started": "2026-12-19T20:28:30Z",
+   "started_ts": 1797712110.1658695,
+   "attempts": 0,
+   "log": "runs/watchdog/e10_utility_latency.log",
+   "finished": "2026-12-19T20:28:36Z"
   }
  },
- "last_mail": 1797695927.4146025,
- "emails": 9,
- "updated": "2026-12-19T16:10:51Z"
+ "last_mail": 1797712121.2019823,
+ "emails": 11,
+ "updated": "2026-12-19T20:28:41Z"
 }

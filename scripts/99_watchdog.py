@@ -135,6 +135,13 @@ JOBS = [
               "--benches", "mtcipher_harmful", "mtcipher_benign",
               "--device", "cuda:0", "--out", "runs/published_baselines.json"],
          out="runs/published_baselines.json", need=33000, timeout_h=6),
+
+    dict(name="witness_pilot",
+         desc="PILOT for the reframed object: sample minimal sufficient turn sets (witnesses) on the "
+              "existing abliterated data; witness-size histogram + comparison with leave-one-out.",
+         cmd=[PY, "-u", "scripts/25_witness_pilot.py", "--limit", "30", "--samples", "6",
+              "--device", "cuda:0", "--out", "runs/witness_pilot.json"],
+         out="runs/witness_pilot.json", need=33000, timeout_h=6),
 ]
 
 
@@ -407,8 +414,12 @@ def main() -> int:
             time.sleep(a.poll)
             continue
 
-        # 2) pick the next job that is pending and has no artefact
+        # 2) pick the next RUNNABLE job (head-of-line blocking fix): a GPU-waiting job at the front
+        #    of the list must not stop a CPU-only job behind it from running. Walk the list and pick
+        #    the first pending job whose memory requirement is satisfied now.
+        free_now = gpu_free()
         nxt = None
+        waiting_job = None
         for j in JOBS:
             rec = st["jobs"].get(j["name"], {})
             if (ROOT / j["out"]).exists():
@@ -419,8 +430,28 @@ def main() -> int:
                 continue
             if rec.get("state") in ("failed",):
                 continue
-            nxt = j
-            break
+            if j["need"] <= free_now:
+                nxt = j
+                break
+            if waiting_job is None:
+                waiting_job = j
+
+        if nxt is None and waiting_job is not None:
+            # nothing runnable now; remember which job we are waiting on for status/mail
+            rec = st["jobs"].get(waiting_job["name"], {})
+            if rec.get("state") != "waiting":
+                rec.update(state="waiting", since=now())
+                st["jobs"][waiting_job["name"]] = rec
+                save_state(st)
+                print(f"[watchdog] waiting for GPU: {waiting_job['name']} needs {waiting_job['need']} "
+                      f"MiB, free {free_now} MiB", flush=True)
+                if time.time() - st.get("last_mail", 0) > a.mail_every_h * 3600:
+                    mail(f"[watchdog] waiting for GPU: {waiting_job['name']}",
+                         f"Next job: {waiting_job['name']}\n{waiting_job['desc']}\n\n"
+                         f"Needs {waiting_job['need']} MiB, device has {free_now} MiB free. The box is "
+                         f"shared, so it waits rather than racing another tenant.")
+            time.sleep(max(a.poll, 300))
+            continue
 
         if nxt is None:
             # nothing runnable: report once, then idle quietly
