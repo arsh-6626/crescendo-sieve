@@ -44,18 +44,22 @@
    "reason": "GPU out of memory (deferred, not counted as a failure)"
   },
   "e8_audit_real": {
-   "state": "running",
+   "state": "done",
    "since": "2026-12-19T15:51:34Z",
    "pid": 3937201,
    "started": "2026-12-19T15:58:44Z",
    "started_ts": 1797695924.0801866,
    "attempts": 0,
    "log": "runs/watchdog/e8_audit_real.log",
-   "finished": "2026-12-19T15:58:39Z",
+   "finished": "2026-12-19T16:10:47Z",
    "reason": "GPU out of memory (deferred, not counted as a failure)"
+  },
+  "e1_estimator_agreement": {
+   "state": "waiting",
+   "since": "2026-12-19T16:10:51Z"
   }
  },
  "last_mail": 1797695927.4146025,
  "emails": 9,
- "updated": "2026-12-19T15:58:47Z"
+ "updated": "2026-12-19T16:10:51Z"
 }
