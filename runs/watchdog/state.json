@@ -55,14 +55,14 @@
    "reason": "GPU out of memory (deferred, not counted as a failure)"
   },
   "e1_estimator_agreement": {
-   "state": "running",
-   "since": "2026-12-19T16:10:51Z",
+   "state": "waiting",
+   "since": "2026-12-20T11:25:49Z",
    "pid": 2128675,
    "started": "2026-12-20T07:52:49Z",
    "started_ts": 1797753169.0162263,
-   "attempts": 0,
+   "attempts": 1,
    "log": "runs/watchdog/e1_estimator_agreement.log",
-   "finished": "2026-12-20T07:52:43Z",
+   "finished": "2026-12-20T11:25:49Z",
    "reason": "no artefact on exit"
   },
   "e10_utility_latency": {
@@ -107,5 +107,5 @@
  },
  "last_mail": 1797753172.596521,
  "emails": 113,
- "updated": "2026-12-20T07:52:52Z"
+ "updated": "2026-12-20T11:25:49Z"
 }
