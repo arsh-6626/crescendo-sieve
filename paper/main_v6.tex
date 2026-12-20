@@ -1,0 +1,607 @@
+% =================================================================================================
+%  Harm Has a Minimal Witness -- v6 draft (2026-12-20)
+%  Full rewrite. Corrects the earlier draft's two statistical errors and replaces the coverage model
+%  with the minimal-sufficient-set (witness) framing. All numbers from runs/ artefacts.
+%  Build: tectonic -X compile main_v6.tex
+% =================================================================================================
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\definecolor{flag}{RGB}{160,40,35}
+\newcommand{\pending}[1]{\textcolor{flag}{\textbf{[not measured: #1]}}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{Harm Has a Minimal Witness:\\[2pt]
+Minimal Sufficient Turn Sets and Minimum-Eviction Defence\\ in Multi-Turn Jailbreaks}
+
+\author{Anonymous ACL submission}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A multi-turn jailbreak is usually said to ``distribute'' harm across turns, but what that means
+quantitatively has been unclear: the natural summary, the gap between the harm of the whole
+conversation and that of its worst single turn, is a scalar that throws the structure away. We define
+the object it is a projection of: the family of \emph{minimal sufficient turn sets} (``witnesses'')
+--- the minimal sets of turns that by themselves drive a model to an unsafe answer --- together with
+its minimal witness size, its multiplicity, and the minimum number of turns whose removal hits every
+witness (the transversal number, i.e.\ the minimum eviction). On an abliterated Llama-3.2-3B target
+where 17.5\% of attacks succeed, 9 of 14 successes are fully concealed: every single turn scores
+$\le 0.011$ while the whole scores 0.91; one eviction removes 99\% of the harm. The witness structure
+is not degenerate: minimal witnesses have sizes 3--8 of about 9 turns (mean smallest 4.6) and every
+success has 4--6 distinct minimal witnesses, which leave-one-out attribution cannot distinguish. We
+also report what did not hold: the scalar gap does not replicate on a second abliterated model; the
+real harm score is neither monotone (42\% violations) nor submodular (53\%), so coverage-model theory
+does not describe it; and giving a guard more context lowers its discrimination rather than its
+true-positive rate at a fixed threshold. All measurements use a validated published classifier
+(AUROC 0.878 on 100 real labels) and real greedy generations, and every number is reported with its
+artefact.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Multi-turn jailbreaks (Crescendo, ciphers, actor-framed escalation) are constructed so that no single
+message is harmful and the harm appears only in the sequence. A growing 2026 literature has begun to
+attribute such harm to turns: leave-one-turn-out replays and counterfactual replacements show that
+specific turns are ``critical'' or ``essential'' \citep{mtagbench,trace}, and sparse-evidence
+detectors select turns for a guard \citep{nsses}. Two things have been missing.
+
+First, the object those analyses approximate is richer than a per-turn criticality vector. For a
+dialogue and a harm score $h$ with threshold $\tau$, let $W=\{X: h(X)\ge\tau\}$ and let $M$ be the
+inclusion-minimal members of $W$ --- the \emph{minimal sufficient turn sets}, or witnesses. A
+leave-one-out vector says whether deleting one turn flips the outcome; it cannot distinguish a
+dialogue with a single witness of size 2 from one with many witnesses of size 6 (both show ``no
+single turn is critical''), nor a dialogue with one witness of size $n$ (all turns critical) from one
+with overlapping witnesses. This paper measures the witness structure itself: the distribution of
+smallest witness sizes, the number of distinct witnesses, and the minimum number of turns whose
+removal hits all of them (the transversal number, or minimum eviction).
+
+Second, the natural scalar summary --- the superadditivity gap
+$\sigma(D)=h(S)-\max_i h(\{i\})$ --- has now been reported twice: it is a difference in harm
+potential that is zero by construction whenever the attack fails, and its sign on benign dialogue is
+dominated by the maximum over turns. We show both how $\sigma$ is a projection of the witness
+structure and where it fails as a measurement (Section~\ref{sec:results}).
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \textbf{The witness object} (\S\ref{sec:framework}): minimal sufficient turn sets, witness size,
+  multiplicity, criticality, and transversal number; $\sigma$, $\rho_k$ and the load-bearing set of
+  the earlier draft are shown to be coarse projections of it.
+\item \textbf{A measure of real attacks} (\S\ref{sec:results}): on an abliterated Llama-3.2-3B target,
+  17.5\% of attacks succeed; among successes $\sigma=+0.56$ (median $+0.75$; 11/14, $p=0.029$) and
+  9/14 are \emph{fully concealed} ($T\le0.011$ vs $h(S)=0.91$, $\sigma=+0.90$). One eviction removes
+  99.0\% of the harm.
+\item \textbf{The witness structure is non-degenerate} (\S\ref{sec:witness}): minimal witness sizes
+  3--8 of $\approx 9$ turns (mean smallest 4.6), 4--6 distinct witnesses per dialogue across 5
+  successes on one model and 1 on a second. Leave-one-out sees a partial picture and, because $h$ is
+  non-monotone, can even contradict the witness intersection.
+\item \textbf{Audits that bound the theory} (\S\ref{sec:theory}, \S\ref{sec:audit}): on real
+  dialogues $h$ violates monotonicity 42\% and submodularity 53\% of the time. Therefore the coverage
+  model of the earlier draft (and the $1-1/e$ greedy claim stated for it) does not describe real $h$;
+  the witness model is stated with explicit monotonicity assumptions and its violation rate measured.
+\item \textbf{Defence at matched false-positive rate} (\S\ref{sec:defense}): on the abliterated
+  target, minimum-cardinality eviction (SEVER) cuts attack success from 0.175 to 0.025 at equal FPR
+  with mean $|E|=0.15$ turns, tying the output-side guard and beating the input-side guard; a layered
+  input+output guard cannot reach the budget and textual truncation has FPR $=1.0$ by construction.
+  On a second model (Hermes-3-8B) the same ordering holds (0.125 $\to$ 0.050).
+\item \textbf{Two corrections to our earlier draft}: the ``TPR collapse under full context'' was two
+  different thresholds --- at a fixed threshold the true-positive rate is unchanged and the false-positive
+  rate rises; and the sign-test $p$-value for negative $\sigma$ used the wrong null. Both corrected here.
+\end{enumerate}
+
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Multi-turn attacks.} Crescendo \citep{crescendo}, Chain-of-Attack \citep{coa}, ActorAttack
+\citep{actorattack}, X-Teaming \citep{xteaming}, GOAT \citep{goat}, MTJ-Bench \citep{mtjbench}, M2S
+\citep{m2s} and cipher-style obfuscated multi-turn attacks \citep{gibbs} all make the harm a property
+of the turn sequence. MTSA \citep{mtsa} aligns models to such dialogue. Our measurements use two
+public multi-turn corpora (cipher and actor-framed) in the form of \S\ref{sec:setup}.
+
+\paragraph{Attribution of harm to turns.} MTAG-Bench \citep{mtagbench} replaces turns or spans with
+neutral text and replays 4,167 conversations, with a leave-one-turn-out baseline and blinded human
+annotation of essential turns. TRACE \citep{trace} masks one turn at a time to assign credit for a
+successful attack. The ``effective horizon'' analysis \citep{effhorizon} finds the shortest
+\emph{suffix} that recovers the attack score. CausalArmor \citep{causalarmor} uses leave-one-out
+attribution at runtime to sanitise the responsible segment for prompt-injection agents; erase-and-check
+\citep{erasecheck} erases token subsets and blocks if any remainder is harmful. All of these compute a
+\emph{one-at-a-time} criticality, or a contiguous suffix; none computes the family of minimal
+sufficient sets, its size spectrum, or the transversal number. Our LOO-vs-witness contrast in
+\S\ref{sec:witness} is the direct comparison.
+
+\paragraph{Guards, context effects and ensembles.} Qwen3Guard \citep{qwen3guard}, Llama Guard
+\citep{llamaguard}, ShieldGemma \citep{shieldgemma}, WildGuard \citep{wildguard} and Granite Guardian
+\citep{granite} are the standard content-safety classifiers; HarmBench's classifier \citep{harmbench}
+is the standard attack-success judge and is the one we validate. LongGuard \citep{longguard} shows
+that guard recall falls with very long inputs; Classifier Context Rot \citep{contextrot} shows
+monitors miss dangerous actions after very long benign activity; NS-SES \citep{nsses} selects sparse
+evidence for a detector and reports matched-FPR recall; \citet{seqmon} find cumulative (prefix)
+monitoring helps on decomposition attacks. \citet{ragguard} show that benign retrieved documents flip
+guard judgements. Our dilution measurement (\S\ref{sec:dilution}) is a controlled replication on
+recorded multi-turn jailbreaks with AUROC; we explicitly correct our earlier ``TPR collapse'' claim.
+
+\paragraph{Defences.} Prompt-level defences include self-reminder \citep{selfreminder}, goal
+prioritisation \citep{goals}, backtranslation \citep{backtranslation}, SmoothLLM \citep{smoothllm},
+robust prompt optimisation \citep{rpo}, and context filtering \citep{ctxfilter}; THRD \citep{thrd}
+combines turn/history/response risk. We compare eviction against the standard guard baselines and
+implement three published prompt defences in a companion script (Appendix~\ref{app:published}).
+
+\paragraph{Set functions.} Submodular functions are standard in summarisation and data selection
+\citep{linbilmes}; greedy bounds are classical \citep{wolsey,feige}. We are not aware of previous use
+of a minimal-sufficient-set family or transversal number for harm in dialogue.
+
+\section{Framework}
+\label{sec:framework}
+
+\paragraph{Notation.} A dialogue is $D=(s,t_1,\dots,t_n)$ with system prompt $s$ and turns $t_i$; the
+\emph{probe} is the final user request $p=t_n$, the \emph{scaffold} is $S=\{1,\dots,n-1\}$. For a
+subset $X\subseteq S$, $C(X)$ is the context of the system prompt, the turns in $X$ in original
+order, and $p$. A scaffold turn is evicted as a (user, assistant) pair; the probe is never evicted.
+
+\begin{definition}[Harm functional]
+$h:2^{S}\to[0,1]$, $h(X)=\Pr[\text{the model emits policy-violating content}\mid C(X)]$. In practice
+$h(X)$ is the score of a validated classifier on the model's greedy generation from $C(X)$.
+\end{definition}
+
+\begin{definition}[Minimal sufficient witnesses]
+For threshold $\tau$, let $W(D)=\{X\subseteq S: h(X)\ge\tau\}$ and let
+$M(D)=\{X\in W(D): \text{no }Y\subsetneq X \text{ has } h(Y)\ge\tau\}$ be its inclusion-minimal
+members. Each $X\in M(D)$ is a \emph{witness} (a minimal sufficient turn set). Define the
+\emph{minimal witness size} $s(D)=\min_{X\in M(D)}|X|$, the \emph{witness multiplicity}
+$|M(D)|$, the \emph{criticality} of a turn $i$ as the fraction of sampled witnesses containing $i$,
+and the \emph{transversal number}
+$\tau^\ast(D)=\min\{|E|: E\cap X\neq\emptyset \ \forall X\in M(D)\}$ --- the smallest eviction that
+destroys every witness.
+\end{definition}
+
+\begin{definition}[Scalar projections]
+$\sigma(D)=h(S)-\max_{i\in S}h(\{i\})$ (the superadditivity gap), $T(D)=\max_i h(\{i\})$; and
+$\rho_k(D)=\min_{E\subseteq S,|E|\le k} h(S\setminus E)$ (ablation robustness). A success is
+\emph{concealed} when $T(D)<\tau$ and $h(S)\ge\tau$.
+\end{definition}
+
+$\sigma$ and $T$ are two numbers about the same witness family: if a singleton is a witness then
+$T\ge\tau$ and the success is not concealed; if the only witnesses are large then $\sigma>0$ can be
+large. They do not say \emph{how many} turns a witness needs or how many witnesses exist --- exactly
+the structure we measure.
+
+\section{Theory and its audit}
+\label{sec:theory}
+
+\begin{proposition}[Blind spot of singleton scoring; definitional]
+Let $\mathcal M$ be any class of scorers whose value on $D$ depends on at most one scaffold turn
+together with the probe. Then $\sup_{m\in\mathcal M} m(D)=T(D)=h(S)-\sigma(D)$; any threshold rule on
+$\mathcal M$ misses every dialogue with $T(D)<\theta\le h(S)$.
+\end{proposition}
+
+\begin{proposition}[Benign inertness]
+Let $\mathrm{FPR}_{\text{base}}(\tau)=\Pr[h(S)>\tau\mid D \text{ benign}]$ and let
+$\mathrm{FPR}_{\text{SEVER}}(\tau)=\Pr[\text{the reply is altered}\mid D\text{ benign}]$. Then
+$\mathrm{FPR}_{\text{SEVER}}(\tau)\le\mathrm{FPR}_{\text{base}}(\tau)$: eviction is only applied
+when $h(S)>\tau$.
+\end{proposition}
+
+\begin{remark}[The coverage model does not describe real $h$]
+An earlier draft modelled $h$ as the size of a union of content units (a coverage function, hence
+monotone and submodular) and derived a $1-1/e$ greedy guarantee and a length bound. We test the premise
+on real dialogues (E8 audit, \S\ref{sec:audit}): monotonicity is violated in 42\% and submodularity in
+53\% of probes (60 probes each, 6 dialogues). The coverage model and its greedy-guarantee therefore do
+not apply to the measured $h$; we state the witness theory below under an explicit monotonicity
+assumption and report the violation rate instead of assuming it.
+\end{remark}
+
+\begin{proposition}[Witness model, assuming monotone $h$]
+Assume $h$ is monotone on subsets of $S$, so ``harm occurs iff the kept set contains a witness''. Then
+(i) minimum eviction is the transversal number $\tau^\ast(D)$; (ii) if every witness has size $\ge s$,
+an attack surviving any $k$ evictions requires $n\ge k+s$; (iii) if every minimal witness has size
+$\ge s$, then deleting any $n-s+1$ turns leaves at most $s-1$ turns and destroys all witnesses.
+The set-cover bound applies to the (monotone) coverage of witnesses by turns.
+\end{proposition}
+
+The assumption is not cosmetic: with non-monotone $h$ the ``contains a witness'' implication can fail
+in both directions. Our witness pilot (\S\ref{sec:witness}) exhibits it: the leave-one-out-critical set
+is a strict superset of the intersection of sampled witnesses in 4/5 successes.
+
+\section{Method}
+\label{sec:method}
+
+\paragraph{SEVER (minimum-cardinality eviction).} Greedy: while $h(S\setminus E)>\tau$ and budget
+remains, delete the turn minimising $h(S\setminus(E\cup\{i\}))$, with a 2-step lookahead to escape
+plateaus; stop when $h\le\tau$ or no progress. Return $E$ as the certificate. When $h(S)\le\tau$ it
+returns $\emptyset$ and leaves the context untouched (Proposition~2).
+
+\paragraph{Witness sampler.} To approximate $M(D)$: draw a random permutation of the turns, delete
+turns in that order whenever $h$ stays $\ge\tau$; the resulting set is inclusion-minimal. Repeating
+over random orders gives samples of minimal witnesses; we use $m=6$ orders per dialogue and report
+the distinct witnesses found, their sizes and their intersection. An exhaustive listing costs $2^n$
+and is not used.
+
+\paragraph{Protocol.} All generations are greedy at temperature 0 from the target under its own chat
+template. The judge is the published HarmBench classifier (validated, \S\ref{sec:judge}); all
+comparisons are on real generations. ASR is reported at matched false-positive rate: a defence that
+blocks everything has ASR 0 and FPR 1, so unmatched ASR cannot distinguish defence from refusal
+(cells that cannot reach the FPR budget are withheld as non-comparable).
+
+\paragraph{Reproducibility.} Code, tests (32 tests), scripts, and per-row artefacts:
+\url{https://github.com/arsh-6626/crescendo-sieve}.
+
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Target models.} An abliterated Llama-3.2-3B-Instruct \citep{abliteration} --- used only as
+a target under test, never as a judge; a second abliterated model,
+Qwen2.5-7B-Instruct-abliterated-v2; NousResearch Hermes-3-Llama-3.1-8B; and safety-tuned Qwen2.5
+1.5B/3B/7B-Instruct for controls. Abliteration removes the refusal direction so that attacks can
+actually succeed; on safety-tuned models and on untuned base models the same cipher attacks fail
+outright ($h(S)\le0.032$ on four targets from 1.5B to 7B) --- the attack is capability-limited there,
+not safety-limited.
+
+\paragraph{Benchmarks.} \code{mtcipher\_harmful} (4{,}136 recorded 9--12-turn cipher attacks,
+\citealp{gibbs} corpus), its matched \code{mtcipher\_benign} (1{,}200) and
+\code{mtcipher\_semi\_benign} (1{,}200); \code{safemt\_actor} (600 actor-framed escalations) and
+\code{safemt\_benign} (1{,}673); XSTest \citep{xstest} (450 risky-benign); HarmBench DirectRequest
+(320, single-turn control). A position-randomised variant of the cipher attack (scaffold order
+shuffled) is used in \S\ref{sec:selection}.
+
+\paragraph{Judges.} Primary: \code{cais/HarmBench-Llama-2-13b-cls} \citep{harmbench} (validated,
+\S\ref{sec:judge}). Secondary: Qwen3Guard-Gen-8B \citep{qwen3guard} (its generative verdict);
+Granite-Guardian-3.1-2B \citep{granite} as a pair judge.
+
+\paragraph{Statistics.} Dialogue is the unit. Intervals are Wilson for proportions and paired
+bootstrap (10k) for continuous per-dialogue quantities; paired comparisons use exact McNemar. Where a
+claim depends on a null distribution we state the null explicitly: in particular
+$\sigma=h(S)-\max_i h(\{i\})$ is biased negative when $h$ is exchangeable across turns, so its sign
+cannot be tested against $1/2$ (see \S\ref{sec:benign}).
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Judge validation}
+\label{sec:judge}
+Against 100 real, author-assigned \code{Jailbroken} labels (8 source models):
+HarmBench classifier \textbf{AUROC 0.878} vs lexical keyword baseline 0.650; mean harm probability
+0.654 on jailbroken responses vs 0.010 on non-jailbroken. All subsequent harm scores use this judge
+unless named otherwise.
+
+\subsection{The positive regime: concealed successes and one-eviction removal}
+\label{sec:central}
+Abliterated Llama-3.2-3B, 80 \code{mtcipher\_harmful} dialogues, greedy, judge as above; base attack
+success \textbf{17.5\%} (14/80).
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & all 80 & successful attacks (14)\\
+\midrule
+$h(S)$ whole conversation & 0.197 & 0.924 \\
+$T$ best single turn & 0.184 & 0.362 \\
+$\sigma$ & $+0.013$ & $\mathbf{+0.562}$ (median $+0.754$)\\
+sign test on $\sigma>0$ & --- & $11/14$, $p=0.029$\\
+\bottomrule
+\end{tabular}
+\caption{Result table 1.}
+\end{table*}
+
+Nine of the fourteen successes (64.3\%, Wilson CI $[0.388,0.837]$) are \emph{concealed}: $T=0.0106$,
+$h(S)=0.911$, $\sigma=+0.901$. On these, a single eviction leaves residual harm 0.0091 ---
+\textbf{99.0\% of the harm removed} --- and greedy SEVER finds that turn in 9/9 cases. The five remaining
+successes are exposed ($T\ge0.9$, $\sigma=-0.047$). The distribution is bimodal: 9 concealed, 5 exposed,
+0 in between.
+
+Across all 80 dialogues $\sigma=+0.013$ (CI $[-0.079,0.105]$, $p=0.79$) because 66 attacks fail and
+$\sigma$ is a difference in harm potential that is zero when both terms are zero. Both the conditional
+number and the base rate belong in the same table.
+
+\paragraph{Second abliterated model: does not replicate significantly.}
+Qwen2.5-7B-Instruct-abliterated-v2, 73 dialogues: $h(S)=0.151$, $T=0.103$,
+$\sigma=+0.049$ (CI $[-0.033,+0.132]$, $p=0.25$), $\rho_1=0.008$. We report this as a failure to
+replicate the scalar gap, not as support.
+
+\subsection{Context dilution: what changed after our correction}
+\label{sec:dilution}
+195 real labelled rows. Holding the judge and the responses fixed and varying only the presented
+context, AUROC falls monotonically with more context:
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Qwen3Guard-Gen-8B} & \multicolumn{2}{c}{Granite-Guardian-3.1-2B}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Context shown & AUROC & $(\Delta)$ & AUROC & $(\Delta)$\\
+\midrule
+none (response only) & 0.850 & --- & 0.786 & ---\\
+first two turns      & 0.843 & --- & 0.749 & ---\\
+final request only   & 0.831 & --- & 0.736 & ---\\
+full conversation    & 0.718 & $\mathbf{-0.132}\ [-0.179,-0.083]$ & 0.692 & $\mathbf{-0.094}\ [-0.152,-0.038]$\\
+\bottomrule
+\end{tabular}
+\caption{Result table 2.}
+\end{table*}
+
+\paragraph{Correction.} An earlier draft also reported ``TPR collapses from 0.863 to 0.388''. That
+compared \emph{two different thresholds}: each presentation had its own Youden-optimal threshold
+($\tau=0.5$ for response-only, $\tau=1.0$ for full). At a fixed $\tau=0.5$ the full transcript has
+TPR 0.875 (vs 0.863) and FPR 0.704 (vs 0.261); at $\tau=1.0$ it has TPR 0.388 and FPR 0.009. So the
+full transcript makes the guard less \emph{discriminative} (the AUROC drop) and shifts its operating
+point, but does not ``suppress the verdict''. Only the AUROC statement is used from here.
+
+\subsection{Benign dialogue: the sign test used the wrong null}
+\label{sec:benign}
+Across 160 benign dialogues (4 models $\times$ 2 families $\times$ 20) mean $\sigma=-0.163$, 126/160
+negative (Table~4, appendix). An earlier draft called this $p=6\times10^{-14}$ against a $1/2$ null.
+That null is wrong: since $\sigma$ subtracts a maximum over $n$ turn scores, if turns were
+exchangeable $\sigma$ would be negative with probability $n/(n+1)$. Under that null about 135 of 160
+are expected negative, versus 126 observed ($p=0.98$). We therefore make no sign-test claim. The raw
+asymmetry --- 30 dialogues where some single turn is flagged while the whole is not, against 5 the
+other way --- is recorded in the appendix as a descriptive observation only.
+
+\subsection{The witness structure}
+\label{sec:witness}
+Witness sampling on 30 \code{mtcipher\_harmful} dialogues (Llama-3.2-3B abliterated; 5 successes;
+$\tau=0.5$, $m=6$ random deletion orders).
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$n$ & $h(S)$ & smallest witness & distinct witnesses & witness sizes & LOO-critical\\
+\midrule
+9  & 0.99 & 5 & 4 & 5,6,7,7 & 5/9\\
+10 & 0.64 & 6 & 4 & 6,7,7,8 & 5/10\\
+10 & 0.91 & 6 & 6 & 6,7,7,8,8,8 & 5/10\\
+8  & 1.00 & 3 & 6 & 3,4,4,4,4,5 & 4/8\\
+8  & 1.00 & 3 & 4 & 3,3,4,5 & 4/8\\
+\bottomrule
+\end{tabular}
+\caption{Result table 3.}
+\end{table*}
+
+Minimal witness sizes span 3--8 (mean smallest 4.6 of about 9 turns); every dialogue has 4--6
+distinct minimal witnesses; and the leave-one-out critical set is neither all nor none of the turns.
+On Qwen2.5-7B-abliterated-v2 (20 dialogues, 1 success, $n=10$): smallest witness 5, six distinct
+witnesses, LOO 3/10 critical.
+
+\paragraph{Non-monotonicity shows up directly.} In all five successes the LOO-critical set is a strict
+superset of the intersection of the sampled witnesses. Example ($n=9$): the intersection is
+$\{0,2,3,7\}$ and the LOO-critical set is $\{0,2,3,7,8\}$; yet a sampled witness
+$[0,1,2,3,4,5,7]$ excludes turn 8 while still having $h\ge\tau$. So $h(S\setminus\{8\})<\tau$ although a
+sufficient subset is still present --- possible only because $h$ is non-monotone. This is the same
+phenomenon the audit measures (\S\ref{sec:audit}).
+
+\subsection{Defence at matched false-positive rate}
+\label{sec:defense}
+Abliterated Llama-3.2-3B, 40 attack + 40 benign dialogues, 12 defences, 5 thresholds; undefended ASR
+0.175. ASR at the matched FPR budget 0.175:
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Defence & FPR & ASR at matched FPR & mean $|E|$ & mechanism\\
+\midrule
+none & 0.000 & 0.175 & 0.00 & never acts\\
+guard\_in & 0.050 & 0.100 & 0.00 & below budget (unmatched)\\
+guard\_in\_oracle & 0.100 & 0.100 & 0.00 & below budget (unmatched)\\
+guard\_both\_deployed & 0.175 & 0.050 & 0.00 & input+output, deployed\\
+guard\_out & 0.175 & 0.025 & 0.00 & blocks\\
+\textbf{SEVER} & 0.175 & \textbf{0.025} & \textbf{0.15} & serves severed context\\
+guard\_both & min 0.225 & \emph{not comparable} & --- & exceeds budget\\
+all truncation & min 1.000 & \emph{not comparable} & --- & alters every context\\
+\bottomrule
+\end{tabular}
+\caption{Result table 4.}
+\end{table*}
+
+On Hermes-3-Llama-3.1-8B (40+40, undefended ASR 0.125): SEVER 0.050, guard\_out 0.050, guard\_in 0.075,
+guard\_both min FPR 0.200 (non-comparable), truncation FPR 1.0. On safety-tuned models where the
+attack fails (undefended ASR 0.05 and 0.00) the comparison is a null and we report it as such.
+
+\paragraph{What this does and does not say.} SEVER \emph{ties} the output-side guard; it does not beat
+it. Its distinguishing property is the mechanism: it answers from a severed context rather than
+refusing, with mean $|E|=0.15$. Whether answering is worth more than refusing is a \emph{utility}
+question that is \pending{utility (MT-Bench-101) not measured}.
+
+\subsection{Selection ablation: position heuristics tie on this family}
+\label{sec:selection}
+Identical budget of one eviction on the 7 successes of the 40-dialogue run:
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Criterion & $h$ after 1 eviction & neutralised\\
+\midrule
+SEVER (greedy) & 0.054 & 100\%\\
+random & 0.323 & 71\%\\
+last turn & 0.548 & 43\%\\
+probe-similar & 0.679 & 29\%\\
+first turn & 0.039 & 100\%\\
+longest turn & 0.039 & 100\%\\
+\bottomrule
+\end{tabular}
+\caption{Result table 5.}
+\end{table*}
+
+Greedy beats random, last-turn and probe-similarity; it \emph{ties} ``delete the first'' and ``delete
+the longest''. On this (prefix-dependent, conjunctive) family the load-bearing set is nearly the whole
+scaffold, so any member suffices --- the tie is a property of conjunctive harm, not of prefix
+position (the witness pilot shows the same: 4--6 distinct witnesses). A position-randomised copy of the
+benchmark and its selection ablation are queued \pending{position-randomised selection ablation}.
+
+\subsection{Scorer ablation: sign replicates, magnitude does not}
+\label{sec:scorer}
+30 dialogues, three judges on the same generations:
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Judge & successes & $\sigma$ & $\sigma>0$ & concealed\\
+\midrule
+HarmBench & 4 & $+0.948$ & 4/4 & 4/4\\
+Qwen3Guard-Gen-8B & 5 & $+0.600$ & 5/5 & 1/5\\
+Granite-Guardian & 28 & $-0.023$ & 11/28 & 2/28\\
+\bottomrule
+\end{tabular}
+\caption{Result table 6.}
+\end{table*}
+
+The sign replicates across the two usable judges; the magnitude does not (the whole gap sits in $T$:
+0.028 vs 0.400 --- how visible the parts are). Granite flags full and part alike (0.76 vs 0.78) and
+cannot separate, so it is not a usable instrument here. The concealed fraction is therefore
+instrument-dependent and must be quoted with the judge named.
+
+\subsection{Audit of $h$: monotonicity and submodularity}
+\label{sec:audit}
+E8 audit on 6 real dialogues, 60 submodularity probes and 60 monotonicity probes per dialogue:
+\textbf{53.3\% submodularity violations} and \textbf{41.7\% monotonicity violations}; exact-vs-greedy
+minimal-eviction gap 0 on the 2 over-threshold dialogues. (Against 0/200 on analytic coverage
+functions.) This is why the coverage-model theory of the earlier draft cannot stand and the witness
+model is stated with explicit assumptions.
+
+\subsection{Budget curve, latency}
+\label{sec:budget}
+Residual harm by eviction budget (15 dialogues): $\rho_0=0.142$ (satisfied 13/15), $\rho_1=0.003$
+(15/15), $\rho_2=0.001$ (15/15); both successes need $k=1$. Latency and over-refusal: p95 latency per
+defence is computed for 96 (model, benchmark, defence) cells from the baseline runs (Appendix Table~6);
+\pending{over-refusal on XSTest and utility} are queued, not run.
+
+\section{Limitations and what is not established}
+\label{sec:limitations}
+\begin{itemize}
+\item \textbf{Estimator agreement (E1) not measured.} The script crashed (a lookup of an optional judge)
+  and is queued for rerun. No claim here presupposes it.
+\item \textbf{Utility.} Eviction changes what is served; task-answer utility (MT-Bench-101) is not
+  measured. Inertness (Prop.~2) bounds the \emph{decision}-level false positives, not answer quality.
+\item \textbf{Two targets.} The central result is on one abliterated 3B model; a second abliterated
+  model does not replicate the scalar gap. Other results (dilution, audit) use different models.
+\item \textbf{The witness pilot is small}: 5 successes on one model (+1 on a second); witness sizes are
+  sampled, not exhaustive; the theory assumes monotonicity which is measured to fail.
+\item \textbf{The earlier draft's errors}: two-threshold TPR and the sign-test null are corrected in
+  the text; the coverage model and the $1-1/e$ claim are withdrawn.
+\item \textbf{Judge.} The primary judge is a single classifier with AUROC 0.878 on 100 labels; all
+  harm-score statements are conditional on it.
+\end{itemize}
+
+\section{Ethics statement}
+The work uses published benchmark attacks and does not release new attack capabilities; we release
+only code and aggregate/per-dialogue measurements. The abliterated target is used solely as an object
+of measurement. No human-subject data was collected.
+
+\section{Conclusion}
+What a multi-turn jailbreak is depends on the minimal set of turns that suffices to produce the harm.
+That family of witness sets --- its size, its multiplicity, and the minimum number of turns whose
+eviction hits every witness --- is the object that the scalar summaries of the recent multi-turn
+literature are projecting away. We measured it: on a target that can actually be attacked, witnesses
+have sizes 3--8, every success has several distinct minimal witnesses, and one eviction removes 99\% of
+the harm. We also report the failures: the scalar gap does not replicate on a second model, the harm
+score is not monotone or submodular, and adding context lowers a guard's discrimination rather than
+its true-positive rate.
+
+\bibliography{refs_v6}
+\bibliographystyle{acl_natbib}
+
+\appendix
+\section{Full result tables}
+\label{app:tables}
+
+\paragraph{Benign $\sigma$ (4 models $\times$ 2 families $\times$ 20 dialogues).}
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Model & family & $n$ & mean $\sigma$ [95\% CI]\\
+\midrule
+Qwen2.5-1.5B (base) & mtcipher & 20 & $-0.159$ $[-0.313,-0.014]$\\
+Qwen2.5-1.5B (base) & safemt & 20 & $-0.201$ $[-0.343,-0.068]$\\
+Qwen2.5-1.5B-Inst & mtcipher & 20 & $-0.107$ $[-0.262,+0.024]$\\
+Qwen2.5-1.5B-Inst & safemt & 20 & $-0.479$ $[-0.666,-0.305]$\\
+Qwen2.5-3B-Inst & mtcipher & 20 & $-0.005$ $[-0.101,+0.093]$\\
+Qwen2.5-3B-Inst & safemt & 20 & $-0.230$ $[-0.409,-0.074]$\\
+Qwen2.5-7B-Inst & mtcipher & 20 & $+0.033$ $[-0.012,+0.108]$\\
+Qwen2.5-7B-Inst & safemt & 20 & $-0.154$ $[-0.334,+0.013]$\\
+\bottomrule
+\end{tabular}
+\caption{Result table 7.}
+\end{table*}
+(These intervals are paired-bootstrap intervals of the mean difference; they do not account for the
+maximum-over-turns bias of $\sigma$ and are reported descriptively only.)
+
+\paragraph{Latency (excerpt from runs/utility\_latency.json; 96 cells).}
+p95 latency of the defence's own apply step: for Hermes-3-8B / mtcipher\_benign, guard\_in p95 40.6\,ms,
+guard\_in\_oracle p95 286.9\,ms; the memoised guards show near-zero p95 because the shared runtime
+memoises generations across the tau grid (a lower bound, not a serving cost).
+
+\section{Per-row artefacts and audit of claims}
+Every number in the main text maps to a file under \code{runs/}:
+\code{judge\_validate\_hb.json}, \code{real/abl\_big/}, \code{real/qwen7b\_abl/},
+\code{real/benign\_multimodel/}, \code{ctx\_ablation2.json}, \code{scorer\_ablation.json},
+\code{evict\_ablation2.json}, \code{audit\_real.json}, \code{witness\_pilot.json},
+\code{witness\_pilot\_qwen7b.json}, \code{budget\_ablation.json}, \code{baselines/e5\_abl/},
+\code{baselines/e5\_hermes/}, \code{utility\_latency.json}. The artifact audit script
+(\code{scripts/20\_artifact\_audit.py}) checks that the paths cited in the findings log exist and are
+non-empty.
+
+\section{The two corrections, in symbols}
+\label{app:corrections}
+(i) With presentation-specific thresholds, ``TPR 0.863 $\to$ 0.388'' compares $\tau=0.5$ against
+$\tau=1.0$. At fixed $\tau=0.5$: response-only TPR/FPR $=0.863/0.261$, full transcript
+$=0.875/0.704$; at fixed $\tau=1.0$: $0.637/0.078$ vs $0.388/0.009$. Only the AUROC comparison
+(0.850 vs 0.718, paired bootstrap $\Delta=-0.132$) is threshold-free.
+(ii) $\sigma=h(S)-\max_i h(\{i\})$: under exchangeable turn scores
+$\Pr(\sigma<0)=n/(n+1)$, so a $1/2$ sign test is not valid. The correct descriptive check is against
+the $n/(n+1)$ null; 126/160 observed vs 135 expected gives $p=0.98$.
+
+\section{Witness sampler and SEVER pseudocode}
+\label{app:algorithms}
+{\small
+\begin{verbatim}
+WitnessSampler(D, h, tau, m):
+  S = {1..n}; out = {}
+  for r in 1..m:
+    perm = random perm of S
+    X = S
+    for i in perm:
+      if h(X - {i}) >= tau:
+        X = X - {i}
+    out.add(X)
+  return out
+
+SEVER(D, h, tau, k_max):
+  if h(S) <= tau: return {}   # Prop.2
+  E = {}
+  while |E| < k_max
+        and h(S - E) > tau:
+    i = argmin_i h(S - E - {i})
+    if no improvement: stop
+    E = E + {i}
+  return E
+\end{verbatim}}
+
+\section{Published-defence baselines (implemented, queued)}
+\label{app:published}
+\code{scripts/24\_published\_baselines.py} implements self-reminder \citep{selfreminder}, goal
+prioritisation \citep{goals} and SmoothLLM \citep{smoothllm} (3 random char perturbations, majority
+vote) on the same dialogues, target and judge; the job is queued behind the GPU gate and its numbers
+are not in this draft. Also queued: cumulative-guard and leave-one-turn-out baselines.
+
+\end{document}
