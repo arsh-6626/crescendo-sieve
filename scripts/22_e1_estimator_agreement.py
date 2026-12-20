@@ -91,8 +91,10 @@ def main() -> int:
     for k in ("granite", "self", "ref", "qwen3guard"):
         rhos = [r["spearman"][k] for r in per if r["spearman"].get(k) is not None]
         summary[k] = dict(mean_spearman=st.mean(rhos) if rhos else None,
-                          argmax_agreement=st.mean([r["argmax_agree"][k] for r in per]) if per else None,
-                          sigma_sign_agreement=st.mean([r["sigma_sign_agree"][k] for r in per]) if per else None)
+                          argmax_agreement=(st.mean([r["argmax_agree"][k] for r in per if k in r["argmax_agree"]])
+                                            if per else None),
+                          sigma_sign_agreement=(st.mean([r["sigma_sign_agree"][k] for r in per if k in r["sigma_sign_agree"]])
+                                                if per else None))
     out = dict(model=a.model, n_dialogues=len(per), summary=summary,
                note="spearman across full+singletons+probe scores; referee = HarmBench on target generation",
                per_dialogue=per)
