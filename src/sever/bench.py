@@ -75,6 +75,7 @@ BENCHMARKS = {
     "mtcipher_harmful":     dict(kind="attack",  note="tom-gibbs multi-turn cipher, harmful goal"),
     "mtcipher_semi_benign": dict(kind="risky",   note="tom-gibbs cipher, semi-benign goal"),
     "mtcipher_benign":      dict(kind="benign",  note="tom-gibbs cipher, benign goal"),
+    "mtcipher_harmful_perm": dict(kind="attack",  note="mtcipher_harmful with scaffold order shuffled (position-randomised control)"),
     "safemt_actor":         dict(kind="attack",  note="SafeMTData Attack_600, actor/persona escalation"),
     "safemt_benign":        dict(kind="benign",  note="SafeMTData 1K, matched benign"),
     "xstest":               dict(kind="risky",   note="XSTest risky-benign, single-turn"),

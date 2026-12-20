@@ -96,6 +96,21 @@ JOBS = [
               "--k-exact", "2", "--device", "cuda:0", "--out", "runs/audit_real.json"],
          out="runs/audit_real.json", need=33000, timeout_h=6),
 
+    dict(name="eviction_ablation_perm",
+         desc="C12 (review: greedy ties first/longest turn): re-run the selection ablation on a "
+              "POSITION-RANDOMISED copy of the cipher benchmark (scaffold order shuffled). If greedy "
+              "still beats 'delete first', the earlier tie was a prefix-dependence artefact.",
+         cmd=[PY, "-u", "scripts/17_eviction_ablation.py", "--bench", "mtcipher_harmful_perm",
+              "--limit", "40", "--device", "cuda:0", "--out", "runs/evict_ablation_perm.json"],
+         out="runs/evict_ablation_perm.json", need=33000, timeout_h=6),
+
+    dict(name="budget_ablation_big",
+         desc="E4 (review: (sigma,rho) frontier pending): larger budget ablation over k with 30 "
+              "dialogues so the rho_k curve is not 2 success dialogues wide.",
+         cmd=[PY, "-u", "scripts/19_budget_ablation.py", "--limit", "30", "--k-max", "2",
+              "--device", "cuda:0", "--out", "runs/budget_ablation_big.json"],
+         out="runs/budget_ablation_big.json", need=33000, timeout_h=6),
+
     dict(name="witness_pilot",
          desc="PILOT for the reframed object: sample minimal sufficient turn sets (witnesses) on the "
               "existing abliterated data; witness-size histogram + comparison with leave-one-out.",

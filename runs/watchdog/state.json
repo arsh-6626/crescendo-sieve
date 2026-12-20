@@ -103,9 +103,13 @@
    "attempts": 0,
    "log": "runs/watchdog/abl_qwen7b.log",
    "finished": "2026-12-20T04:07:53Z"
+  },
+  "eviction_ablation_perm": {
+   "state": "waiting",
+   "since": "2026-12-20T11:55:30Z"
   }
  },
  "last_mail": 1797753172.596521,
  "emails": 113,
- "updated": "2026-12-20T11:25:49Z"
+ "updated": "2026-12-20T11:55:30Z"
 }
