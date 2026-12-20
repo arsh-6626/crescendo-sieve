@@ -55,8 +55,15 @@
    "reason": "GPU out of memory (deferred, not counted as a failure)"
   },
   "e1_estimator_agreement": {
-   "state": "waiting",
-   "since": "2026-12-19T16:10:51Z"
+   "state": "running",
+   "since": "2026-12-19T16:10:51Z",
+   "pid": 2128675,
+   "started": "2026-12-20T07:52:49Z",
+   "started_ts": 1797753169.0162263,
+   "attempts": 0,
+   "log": "runs/watchdog/e1_estimator_agreement.log",
+   "finished": "2026-12-20T07:52:43Z",
+   "reason": "no artefact on exit"
   },
   "e10_utility_latency": {
    "state": "done",
@@ -68,11 +75,37 @@
    "finished": "2026-12-19T20:28:36Z"
   },
   "witness_pilot": {
-   "state": "waiting",
-   "since": "2026-12-19T20:42:53Z"
+   "state": "done",
+   "since": "2026-12-19T20:42:53Z",
+   "pid": 1363599,
+   "started": "2026-12-20T02:43:10Z",
+   "started_ts": 1797734590.7762334,
+   "attempts": 0,
+   "log": "runs/watchdog/witness_pilot.log",
+   "finished": "2026-12-20T02:55:15Z",
+   "reason": "GPU out of memory (deferred, not counted as a failure)"
+  },
+  "witness_pilot_qwen7b": {
+   "state": "done",
+   "since": "2026-12-20T02:55:19Z",
+   "pid": 1477545,
+   "started": "2026-12-20T03:39:40Z",
+   "started_ts": 1797737980.234931,
+   "attempts": 0,
+   "log": "runs/watchdog/witness_pilot_qwen7b.log",
+   "finished": "2026-12-20T03:45:45Z"
+  },
+  "abl_qwen7b": {
+   "state": "done",
+   "pid": 1487779,
+   "started": "2026-12-20T03:45:49Z",
+   "started_ts": 1797738349.6121433,
+   "attempts": 0,
+   "log": "runs/watchdog/abl_qwen7b.log",
+   "finished": "2026-12-20T04:07:53Z"
   }
  },
- "last_mail": 1797712121.2019823,
- "emails": 11,
- "updated": "2026-12-19T20:50:56Z"
+ "last_mail": 1797753172.596521,
+ "emails": 113,
+ "updated": "2026-12-20T07:52:52Z"
 }

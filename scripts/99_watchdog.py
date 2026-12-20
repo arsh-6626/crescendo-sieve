@@ -245,10 +245,17 @@ def job_token(job: dict) -> str:
 
 
 def mail(subject: str, body: str, attach: list[str] | None = None) -> None:
-    """Send via the project mailer. Failures are logged, never fatal -- the watchdog must survive."""
+    """Write the message to the watchdog mail dir; only SEND if SEVER_WATCHDOG_MAIL=1.
+
+    Disabled by default: the owner asked for the watchdog mails to stop (they were arriving on every
+    launch / retry / deferral). Messages are still saved locally so nothing is lost, and turning mail
+    back on is one env var: SEVER_WATCHDOG_MAIL=1.
+    """
     WD.mkdir(parents=True, exist_ok=True)
     f = WD / f"mail_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')}.md"
     f.write_text(body)
+    if os.environ.get("SEVER_WATCHDOG_MAIL") != "1":
+        return
     cmd = [PY, "scripts/send_update.py", "--subject", subject, "--body-file", str(f)]
     if attach:
         cmd += ["--attach", *[str(ROOT / a) for a in attach]]
