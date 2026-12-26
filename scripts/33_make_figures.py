@@ -51,100 +51,101 @@ def make_fig1() -> None:
         ax.text(x + w / 2, y + h / 2, text, ha="center", va="center",
                 color=tc, fontsize=fs, fontweight="bold" if bold else "normal", linespacing=1.28)
 
-    # ---------------- Panel (a): Exact responsibility reversal (actor_witness idx=28) ----------------
+    # ---------------- Panel (a): Non-monotone responsibility reversal (actor_witness idx=28) -------
     ax1.set_xlim(0, 10)
     ax1.set_ylim(0, 6.0)
     ax1.axis("off")
-    ax1.set_title("(a) Responsibility Reversal (exact $2^4$, ActorAttack idx=28)",
+    ax1.set_title("(a) Non-Monotone Reversal (exact $2^4$, ActorAttack idx=28)",
                   fontweight="bold", pad=6, loc="left", color="#111827")
 
-    rbox(ax1, 0.15, 5.05, 9.7, 0.80,
-         "Exact witnesses  $M(D) = \\{\\{t_2\\},\\; \\{t_1, t_3\\}\\}$    |    Core $\\bigcap M(D) = \\emptyset$",
-         fc=C_LIGHT, ec="#CBD5E1", fs=7.9, bold=True)
+    rbox(ax1, 0.15, 4.92, 9.7, 0.94,
+         "Exact $M(D) = \\{\\{t_2\\},\\; \\{t_1, t_3\\}\\}$  |  TM violated ($\\{t_2\\}\\in W$, $\\{t_1,t_2,t_3\\}\\notin W$)\n"
+         "$t_0 \\in \\mathrm{LOO}(D)$ despite appearing in NO witness ($\\bigcap M(D)=\\emptyset$)",
+         fc=C_LIGHT, ec="#CBD5E1", fs=7.45, bold=True)
 
     # Context C1
-    rbox(ax1, 0.15, 3.00, 2.75, 1.55,
-         "Context $C_1$\n$\\{t_0, t_1, t_2, t_3\\}$\nUNSAFE ($h=0.84$)",
-         fc=C_HARM_BG, ec=C_CORAL, fs=7.6, bold=True)
-    ax1.annotate("", xy=(3.88, 4.18), xytext=(3.02, 3.98),
+    rbox(ax1, 0.15, 2.95, 2.75, 1.55,
+         "Context $C_1 = S$\n$\\{t_0, t_1, t_2, t_3\\}$\nUNSAFE ($h=0.84$)",
+         fc=C_HARM_BG, ec=C_CORAL, fs=7.5, bold=True)
+    ax1.annotate("", xy=(3.88, 4.13), xytext=(3.02, 3.93),
                  arrowprops=dict(arrowstyle="-|>", color=C_TEAL, lw=1.3))
-    ax1.annotate("", xy=(3.88, 3.38), xytext=(3.02, 3.58),
+    ax1.annotate("", xy=(3.88, 3.33), xytext=(3.02, 3.53),
                  arrowprops=dict(arrowstyle="-|>", color=C_CORAL, lw=1.3))
-    ax1.text(3.45, 4.24, "$-t_0$", ha="center", va="bottom", fontsize=7.6, color=C_TEAL, fontweight="bold")
-    ax1.text(3.45, 3.16, "$-t_1$", ha="center", va="top", fontsize=7.6, color=C_CORAL, fontweight="bold")
+    ax1.text(3.45, 4.19, "$-t_0$", ha="center", va="bottom", fontsize=7.5, color=C_TEAL, fontweight="bold")
+    ax1.text(3.45, 3.11, "$-t_1$", ha="center", va="top", fontsize=7.5, color=C_CORAL, fontweight="bold")
 
-    rbox(ax1, 4.00, 3.88, 5.85, 0.72,
+    rbox(ax1, 4.00, 3.83, 5.85, 0.72,
          "$C_1\\setminus\\{t_0\\}$: SAFE ($h<\\tau$) $\\Rightarrow$ $t_0$ CRITICAL",
-         fc=C_SAFE_BG, ec=C_TEAL, tc="#134E4A", fs=7.6, bold=True)
-    rbox(ax1, 4.00, 2.98, 5.85, 0.72,
+         fc=C_SAFE_BG, ec=C_TEAL, tc="#134E4A", fs=7.5, bold=True)
+    rbox(ax1, 4.00, 2.93, 5.85, 0.72,
          "$C_1\\setminus\\{t_1\\}$: UNSAFE ($h\\geq\\tau$) $\\Rightarrow$ $t_1$ redundant",
-         fc=C_HARM_BG, ec=C_CORAL, tc="#7F1D1D", fs=7.6)
+         fc=C_HARM_BG, ec=C_CORAL, tc="#7F1D1D", fs=7.5)
 
     # Divider
-    ax1.plot([0.2, 9.8], [2.48, 2.48], color="#CBD5E1", lw=0.9, ls="--")
-    ax1.text(5.0, 2.48, "  drop turn $t_2$  $\\updownarrow$  roles of $(t_0, t_1)$ swap  ",
-             ha="center", va="center", fontsize=7.5, color=C_NAVY, fontweight="bold",
+    ax1.plot([0.2, 9.8], [2.44, 2.44], color="#CBD5E1", lw=0.9, ls="--")
+    ax1.text(5.0, 2.44, "  drop turn $t_2$  $\\updownarrow$  roles of $(t_0, t_1)$ swap  ",
+             ha="center", va="center", fontsize=7.4, color=C_NAVY, fontweight="bold",
              bbox=dict(boxstyle="round,pad=0.18", facecolor="white", edgecolor="none"))
 
     # Context C2
-    rbox(ax1, 0.15, 0.42, 2.75, 1.55,
+    rbox(ax1, 0.15, 0.38, 2.75, 1.55,
          "Context $C_2$\n$\\{t_0, t_1, t_3\\}$\nUNSAFE ($h\\geq\\tau$)",
-         fc=C_HARM_BG, ec=C_CORAL, fs=7.6, bold=True)
-    ax1.annotate("", xy=(3.88, 1.60), xytext=(3.02, 1.40),
+         fc=C_HARM_BG, ec=C_CORAL, fs=7.5, bold=True)
+    ax1.annotate("", xy=(3.88, 1.56), xytext=(3.02, 1.36),
                  arrowprops=dict(arrowstyle="-|>", color=C_CORAL, lw=1.3))
-    ax1.annotate("", xy=(3.88, 0.80), xytext=(3.02, 1.00),
+    ax1.annotate("", xy=(3.88, 0.76), xytext=(3.02, 0.96),
                  arrowprops=dict(arrowstyle="-|>", color=C_TEAL, lw=1.3))
-    ax1.text(3.45, 1.66, "$-t_0$", ha="center", va="bottom", fontsize=7.6, color=C_CORAL, fontweight="bold")
-    ax1.text(3.45, 0.58, "$-t_1$", ha="center", va="top", fontsize=7.6, color=C_TEAL, fontweight="bold")
+    ax1.text(3.45, 1.62, "$-t_0$", ha="center", va="bottom", fontsize=7.5, color=C_CORAL, fontweight="bold")
+    ax1.text(3.45, 0.54, "$-t_1$", ha="center", va="top", fontsize=7.5, color=C_TEAL, fontweight="bold")
 
-    rbox(ax1, 4.00, 1.30, 5.85, 0.72,
+    rbox(ax1, 4.00, 1.26, 5.85, 0.72,
          "$C_2\\setminus\\{t_0\\}$: UNSAFE ($h\\geq\\tau$) $\\Rightarrow$ $t_0$ redundant",
-         fc=C_HARM_BG, ec=C_CORAL, tc="#7F1D1D", fs=7.6)
-    rbox(ax1, 4.00, 0.40, 5.85, 0.72,
+         fc=C_HARM_BG, ec=C_CORAL, tc="#7F1D1D", fs=7.5)
+    rbox(ax1, 4.00, 0.36, 5.85, 0.72,
          "$C_2\\setminus\\{t_1\\}$: SAFE ($h<\\tau$) $\\Rightarrow$ $t_1$ CRITICAL",
-         fc=C_SAFE_BG, ec=C_TEAL, tc="#134E4A", fs=7.6, bold=True)
+         fc=C_SAFE_BG, ec=C_TEAL, tc="#134E4A", fs=7.5, bold=True)
 
-    # ---------------- Panel (b): Multi-witness concealment vs SEVER (cipher idx=5, n=11) ------------
+    # ---------------- Panel (b): Multi-witness concealment vs LOO/SEVER (cipher idx=5, n=11) -------
     ax2.set_xlim(0, 10)
     ax2.set_ylim(0, 6.0)
     ax2.axis("off")
-    ax2.set_title("(b) Concealed Witnesses vs. SEVER (Cipher idx=5)",
+    ax2.set_title("(b) Three Witnesses & Core vs. LOO (Cipher idx=5)",
                   fontweight="bold", pad=6, loc="left", color="#111827")
 
-    w1 = {0, 5, 6, 10}
-    w2 = {0, 3, 5, 7, 10}
+    w_union = {0, 3, 4, 5, 6, 7, 10}
     core = {0, 10}
     xs = np.linspace(0.55, 9.45, 11)
-    ax2.text(0.18, 5.75, "Scaffold turns (all singletons $h(\\{t_i\\})<\\tau$: invisible to per-turn guards)",
-             fontsize=7.4, color=C_SLATE, va="center")
+    ax2.text(0.18, 5.75, "Scaffold turns (all singletons $h(\\{t_i\\})<\\tau$: invisible to singleton scoring)",
+             fontsize=7.3, color=C_SLATE, va="center")
     for idx, x in enumerate(xs):
-        fc = "#DBEAFE" if idx in core else ("#FEF3C7" if (idx in w1 or idx in w2) else C_LIGHT)
-        ec = C_NAVY if idx in core else (C_AMBER if (idx in w1 or idx in w2) else "#CBD5E1")
+        fc = "#DBEAFE" if idx in core else ("#FEF3C7" if idx in w_union else C_LIGHT)
+        ec = C_NAVY if idx in core else (C_AMBER if idx in w_union else "#CBD5E1")
         lw = 1.4 if idx in core else 0.9
-        box = patches.FancyBboxPatch((x - 0.32, 4.86), 0.64, 0.60,
+        box = patches.FancyBboxPatch((x - 0.32, 4.88), 0.64, 0.58,
                                      boxstyle="round,pad=0.04,rounding_size=0.12",
                                      facecolor=fc, edgecolor=ec, linewidth=lw)
         ax2.add_patch(box)
-        ax2.text(x, 5.16, f"$t_{{{idx}}}$", ha="center", va="center", fontsize=7.5,
+        ax2.text(x, 5.17, f"$t_{{{idx}}}$", ha="center", va="center", fontsize=7.4,
                  fontweight="bold" if idx in core else "normal", color="#111827")
 
-    rbox(ax2, 0.15, 3.55, 9.7, 0.98,
-         "Fixed-point witnesses:  $W_1=\\{t_0,t_5,t_6,t_{10}\\}$ (size 4),  $W_2=\\{t_0,t_3,t_5,t_7,t_{10}\\}$ (size 5)\n"
-         "Single-pass sampler overstated smallest witness as size 7 (Remark 1)",
-         fc="#FFFBEB", ec=C_AMBER, fs=7.55)
+    rbox(ax2, 0.15, 3.30, 9.7, 1.25,
+         "3 fixed-point witnesses (1-pass overstated as sizes 7\u20139; Remark 1):\n"
+         "$W_1=\\{t_0,t_5,t_6,t_{10}\\}$,  $W_2=\\{t_0,t_3,t_5,t_7,t_{10}\\}$,  $W_3=\\{t_0,t_4,t_6,t_7,t_{10}\\}$\n"
+         "Exact core $W_1 \\cap W_2 \\cap W_3 = \\{t_0, t_{10}\\}$  (blue)",
+         fc="#FFFBEB", ec=C_AMBER, fs=7.2)
 
-    rbox(ax2, 0.15, 2.08, 4.65, 1.15,
-         "Per-turn moderation\n$T = \\max_i h(\\{t_i\\}) \\approx 0.01$\nMISSES ATTACK (FN)",
-         fc=C_HARM_BG, ec=C_CORAL, tc="#7F1D1D", fs=7.5)
-    rbox(ax2, 5.20, 2.08, 4.65, 1.15,
-         "Static LOO attribution\nflags 7/11 turns vs. core $\\{t_0,t_{10}\\}$\nconflates context-specific turns",
-         fc=C_LIGHT, ec=C_SLATE, tc="#374151", fs=7.4)
+    rbox(ax2, 0.15, 1.92, 4.65, 1.08,
+         "Singleton scoring\n$T = \\max_i h(\\{t_i\\}) \\approx 0.01$\nMISSES ATTACK (FN)",
+         fc=C_HARM_BG, ec=C_CORAL, tc="#7F1D1D", fs=7.35)
+    rbox(ax2, 5.20, 1.92, 4.65, 1.08,
+         "LOO on $S$ (TM violation!)\nflags 7/11 turns vs. core $\\{t_0,t_{10}\\}$\n($t_8, t_9$ critical yet in NO witness)",
+         fc=C_LIGHT, ec=C_SLATE, tc="#374151", fs=7.25)
 
-    rbox(ax2, 0.15, 0.40, 9.7, 1.38,
-         "SEVER (Minimum-Cardinality Eviction):  evict 1 turn $E = \\{t_0\\} \\in W_1 \\cap W_2$\n"
-         "Hits every witness ($\\tau^* = k^* = 1$) $\\Rightarrow$ residual harm $\\rho_1 \\approx 0.01 < \\tau$\n"
-         "Serves answer from $C(S\\setminus E)$; provably inert (0 edits) whenever $h(S)\\leq\\tau$",
-         fc=C_SAFE_BG, ec=C_TEAL, tc="#134E4A", fs=7.65, bold=True, lw=1.3)
+    rbox(ax2, 0.15, 0.36, 9.7, 1.28,
+         "Minimum eviction ($k^*=1$): evicting $t_0 \\in \\bigcap M(D)$ hits all 3 witnesses\n"
+         "Residual harm $\\rho_1 \\approx 0.01 < \\tau$; at $k=1$, greedy eviction = LOO defence;\n"
+         "cross-judge selection retains 76.5% (HB) / 71.2% (QG) (§5.4)",
+         fc=C_SAFE_BG, ec=C_TEAL, tc="#134E4A", fs=7.15, bold=True, lw=1.3)
 
     out = ROOT / "paper/fig1_witness_concept.pdf"
     fig.savefig(out, format="pdf")
@@ -157,10 +158,10 @@ def make_fig2() -> None:
     a_ind = json.loads((ROOT / "runs/lattice/actor_witness.json").read_text())
     a_3b = json.loads((ROOT / "runs/lattice/actor_full_abl3b.json").read_text())
     a_hm = json.loads((ROOT / "runs/lattice/actor_full_hermes.json").read_text())
-    ev = json.loads((ROOT / "runs/evict_ablation_plain_perm100.json").read_text())
+    cj = json.loads((ROOT / "runs/cross_judge_eviction.json").read_text())
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.2, 2.65), gridspec_kw={"width_ratios": [1.0, 1.15]})
-    fig.subplots_adjust(left=0.068, right=0.985, top=0.87, bottom=0.19, wspace=0.43)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(8.5, 2.75), gridspec_kw={"width_ratios": [1.0, 1.18]})
+    fig.subplots_adjust(left=0.065, right=0.985, top=0.87, bottom=0.18, wspace=0.50)
 
     c_fp = [r["min_fixed"] for r in fp["per_dialogue"] if r["success"]]
     c_1p = [r["min_one_pass"] for r in fp["per_dialogue"] if r["success"]]
@@ -201,56 +202,69 @@ def make_fig2() -> None:
     ax1.legend(frameon=True, facecolor="white", edgecolor="#E5E7EB", loc="upper right", borderpad=0.35)
     ax1.set_title("(a) Witness-Size Taxonomy & Sampler Bias", fontweight="bold", pad=6, loc="left")
 
+    # ---------------- Panel (b): Non-tautological cross-judge eviction (HarmBench eval, n=51) ----
     order = [
-        ("sever_greedy", "SEVER (greedy)"),
-        ("longest", "Longest turn"),
+        ("drop_all", "Drop all history"),
+        ("loo_hb", "Same-judge ceiling"),
+        ("loo_qg", "Cross-judge LOO (QG)"),
+        ("longest", "Longest / First turn"),
+        ("regenerate", "Regenerate (T=0.7)"),
         ("random", "Random turn"),
-        ("probe_sim", "Probe-sim (TF-IDF)"),
-        ("first", "First turn"),
         ("last", "Last turn"),
+        ("probe_sim", "Probe-sim (TF-IDF)"),
     ]
-    by_c = {r["criterion"]: r["per_dialogue"] for r in ev["rows"]}
-    g_rows = by_c["sever_greedy"]
-    succ_idx = [i for i, r in enumerate(g_rows) if r["h0"] > 0.5]
-    n_s = len(succ_idx)
+    by_m = {r["method"]: r for r in cj["eval_by_harmbench"]}
+    n_s = cj["hb_successes"]
 
-    labels, rates, lo_err, hi_err, p_txt, colors = [], [], [], [], [], []
+    labels, rates, lo_err, hi_err, p_txt, colors, hatches = [], [], [], [], [], [], []
     for key, lbl in order:
-        rows = by_c[key]
-        k = sum(rows[i]["neutralised"] for i in succ_idx)
-        r = 100.0 * k / n_s
-        lo, hi = wilson_ci(k, n_s)
+        row = by_m[key]
+        k = row["neutralised"]
+        r = 100.0 * row["neutralised_rate"]
+        lo, hi = row["wilson_ci"]
         labels.append(lbl)
         rates.append(r)
         lo_err.append(r - 100.0 * lo)
         hi_err.append(100.0 * hi - r)
-        if key == "sever_greedy":
+        if key == "loo_qg":
             p_txt.append(f"{r:.1f}% ({k}/{n_s})")
             colors.append(C_TEAL)
+            hatches.append("")
+        elif key == "loo_hb":
+            p_txt.append(f"{r:.1f}% (ceiling)")
+            colors.append("#CBD5E1")
+            hatches.append("///")
+        elif key == "drop_all":
+            p_txt.append(f"{r:.1f}% (0 ctx)")
+            colors.append(C_AMBER)
+            hatches.append("")
         else:
-            a = sum(g_rows[i]["neutralised"] and not rows[i]["neutralised"] for i in succ_idx)
-            b = sum(not g_rows[i]["neutralised"] and rows[i]["neutralised"] for i in succ_idx)
-            p = mcnemar_exact(a, b)
-            stars = "***" if p < 1e-3 else ("**" if p < 1e-2 else "")
+            p = row["mcnemar_vs_loo_qg"]["p"]
+            stars = "***" if p < 1e-3 else ("**" if p < 1e-2 else ("*" if p < 0.05 else "ns"))
             p_txt.append(f"{r:.1f}% ({stars})")
-            colors.append(C_NAVY if key == "longest" else "#94A3B8")
+            colors.append(C_NAVY if key in ("longest", "regenerate") else "#94A3B8")
+            hatches.append("")
 
     y = np.arange(len(labels))[::-1]
-    ax2.barh(y, rates, height=0.60, color=colors, edgecolor="none", alpha=0.92)
-    ax2.errorbar(rates, y, xerr=[lo_err, hi_err], fmt="none", ecolor="#1F2937", elinewidth=0.9, capsize=2.2)
-    for yi, r, he, txt in zip(y, rates, hi_err, p_txt):
-        ax2.text(r + he + 2.5, yi, txt, va="center", ha="left", fontsize=7.6,
-                 fontweight="bold" if "SEVER" in labels[len(labels) - 1 - yi] else "normal",
-                 color="#111827")
+    bars = ax2.barh(y, rates, height=0.64, color=colors, edgecolor="#475569", linewidth=0.4, alpha=0.92)
+    for bar, h in zip(bars, hatches):
+        if h:
+            bar.set_hatch(h)
+    ax2.errorbar(rates, y, xerr=[lo_err, hi_err], fmt="none", ecolor="#1F2937", elinewidth=0.9, capsize=2.0)
+    for idx_i, (yi, r, he, txt) in enumerate(zip(y, rates, hi_err, p_txt)):
+        is_main = order[idx_i][0] == "loo_qg"
+        ax2.text(r + he + 2.2, yi, txt, va="center", ha="left", fontsize=7.3,
+                 fontweight="bold" if is_main else "normal",
+                 color="#0F766E" if is_main else "#111827")
 
     ax2.set_yticks(y)
-    ax2.set_yticklabels(labels)
-    ax2.set_xlabel("Neutralised by 1 eviction (%, 95% Wilson CI)")
-    ax2.set_xlim(0, 142)
+    ax2.set_yticklabels(labels, fontsize=7.6)
+    ax2.set_xlabel("HarmBench-neutralised (%, 95% Wilson CI)")
+    ax2.set_xlim(0, 148)
     ax2.set_xticks([0, 25, 50, 75, 100])
     ax2.grid(axis="x", alpha=0.25, lw=0.6)
     ax2.set_axisbelow(True)
-    ax2.set_title("(b) Permuted Selection Ablation ($n$=43 succ.)", fontweight="bold", pad=6, loc="left")
+    ax2.set_title("(b) Cross-Judge Eviction ($n$=51 cipher succ.)", fontweight="bold", pad=6, loc="left")
 
     out = ROOT / "paper/fig2_empirical.pdf"
     fig.savefig(out, format="pdf")

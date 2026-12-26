@@ -23,8 +23,8 @@
 \newcommand{\code}[1]{\texttt{#1}}
 
 \title{Harm Has a Minimal Witness:\\[2pt]
-Minimal Sufficient Turn Sets, Context-Dependent Attribution,\\
-and Minimum-Eviction Defence in Multi-Turn Jailbreaks}
+Minimal Sufficient Turn Sets, Non-Monotone Context Attribution,\\
+and Eviction Defences in Multi-Turn Jailbreaks}
 
 \author{Anonymous ACL submission}
 
@@ -32,62 +32,66 @@ and Minimum-Eviction Defence in Multi-Turn Jailbreaks}
 \maketitle
 
 \begin{abstract}
-Multi-turn jailbreaks distribute harm across dialogue turns, defeating per-turn moderation and
-invalidating static per-turn attribution (leave-one-turn-out or scalar credit scores). We formulate
-the exact combinatorial object they project away: for a dialogue $D$ and threshold $\tau$, the harm
-event $W(D)=\{X\subseteq S : h(X)\ge\tau\}$ and its inclusion-minimal members $M(D)$ --- the
-\emph{minimal sufficient turn sets} (\emph{witnesses}) --- along with minimal witness size $s(D)$,
-multiplicity $|M(D)|$, transversal number $\tau^\ast(D)$, and minimum eviction $k^\ast(D)$. We prove
-unconditional bounds relating $k^\ast$, $\tau^\ast$, and leave-one-out criticality $\mathrm{LOO}(D)$,
-characterize when they tighten under \emph{threshold monotonicity} (TM), and prove that any
-context-dependent \emph{responsibility reversal} between two turns implies $|M(D)|\ge 2$ and renders
-both turns invisible to full-dialogue LOO under (TM). Across 100 unique-goal plaintext cipher
-attacks on abliterated Llama-3.2-3B (51\% ASR), unconditional $\sigma=+0.312$, \textbf{72.5\% of
-successes are concealed} from every single-turn scorer, and one eviction neutralises \textbf{92.2\%}
-(47/51); the concealed, single-eviction regime replicates on Qwen2.5-7B-abliterated-v2 (80\%,
-10/10) and non-abliterated Hermes-3-Llama-3.1-8B (80\%, 5/5). Fixed-point witness sampling on 25
-cipher successes vs.\ exhaustive $2^4$ enumeration on 49 ActorAttack successes (45--55\% ASR)
-separates compositional attacks ($s_{\min}\approx 3$) from shallow-witness framing ($s_{\min}\le 1$
-in 94\%), measures exact (TM) violations (6.6--29.4\%) far above the isolated batch-noise floor
-(0.0\% at batch size 1), and exhibits strict responsibility reversals in up to 44\% of successes. On 100 position-randomised cipher dialogues (43 successes), greedy minimum-eviction (\textsc{SEVER})
-neutralises \textbf{95.3\%} (41/43) with one turn, beating every heuristic
-($p\le 4.9\times 10^{-4}$) while remaining provably inert below $\tau$, where prompt defences triple
-benign refusal (5$\times$ on XSTest) and SmoothLLM collapses Jaccard to $0.090$.
+Multi-turn jailbreaks distribute adversarial context across turns, defeating turn-level harm
+projection and complicating per-turn attribution. We formulate the combinatorial object underlying
+multi-turn harm: for a dialogue $D$ with scaffold turns $S$, harm functional $h$, and threshold
+$\tau$, the harm event $W(D)=\{X\subseteq S : h(X)\ge\tau\}$ and its inclusion-minimal members
+$M(D)$ --- the \emph{minimal sufficient turn sets} (\emph{witnesses}) --- together with minimal
+witness size $s(D)$, multiplicity $|M(D)|$, transversal number $\tau^\ast(D)$, and minimum eviction
+$k^\ast(D)$. We prove unconditional bounds relating $k^\ast$, $\tau^\ast$, and leave-one-out
+criticality $\mathrm{LOO}(D)$, characterise how they tighten under \emph{threshold monotonicity}
+(TM), and show that under (TM) any \emph{responsibility reversal} implies $|M(D)|\ge 2$ and hides
+both turns from LOO. Empirically, however, multi-turn harm is strongly \emph{non-monotone}:
+exhaustive $2^4$ lattices over 49 ActorAttack successes (45--55\% ASR) violate (TM) in 25/49 cases
+(6.6--29.4\% of edges; 6.5--12.1\% under a strict $\pm 0.3$ margin), all 7 reversals occur in
+non-monotone lattices (where LOO can flag turns in \emph{no} witness), and 84\% of sampled cipher
+successes certify non-monotonicity ($\bigcap M(D)\subsetneq\mathrm{LOO}(D)$). Witnesses separate
+compositional cipher attacks ($s_{\min}\approx 3$, 72.5\% concealed across 100 goals on
+Llama-3.2-3B-abl, replicating on Qwen2.5-7B-abl-v2 and Hermes-3-8B) from probe-dominant ActorAttack
+($s_{\min}=0$ in 35/49; $s_{\min}\le 1$ in 47/49 = 95.9\%). As a secondary application, we evaluate
+greedy eviction (\textsc{SEVER}, equivalent to LOO at $k=1$): separating selector and evaluator
+judges retains 76.5\% (HarmBench) and 71.2\% (Qwen3Guard) neutralisation on cipher attacks ---
+beating regeneration and turn heuristics ($p\le 0.035$) while keeping $n-1$ turns --- whereas
+ActorAttack resists scaffold eviction ($k^\ast\le 1$ in 13.6--55.6\%). Finally, we measure adaptive
+turn duplication (non-monotonicity breaks 7/15 attacks outright), actual benign utility on flagged
+traffic (3.88/5 helpfulness on natural prose), and wall-clock latency.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
 
 Multi-turn jailbreaks --- including gradual escalation \citep{crescendo,coa}, actor-framed personas
-\citep{actorattack}, and multi-turn substitution ciphers \citep{gibbs} --- are crafted so that no
-individual message triggers a turn-level safety classifier, while the full conversation elicits
-policy-violating content. Recent work seeks to attribute multi-turn safety failures to specific
-turns via leave-one-turn-out (LOO) replay \citep{mtagbench}, single-turn masking credit
+\citep{actorattack}, and multi-turn substitution ciphers \citep{gibbs} --- spread adversarial
+context across multiple turns so that isolated messages appear innocuous while the full conversation
+elicits policy-violating output. Recent work attempts to attribute multi-turn safety failures to
+individual turns via leave-one-turn-out (LOO) replay \citep{mtagbench}, single-turn masking credit
 \citep{trace}, runtime LOO sanitisation \citep{causalarmor}, suffix horizons \citep{effhorizon}, or
 sparse evidence selection \citep{nsses}.
 
-These methods assign a \emph{static} scalar importance or criticality label to each turn. Yet causal
-responsibility in multi-turn dialogue is inherently \emph{context-dependent}: two turns $(i,j)$ can
-swap which one is load-bearing when surrounding turns change, so deleting $i$ neutralises harm in
-one context while deleting $j$ neutralises harm in another (Figure~\ref{fig:overview}a). Neither a
-scalar gap $\sigma(D)=h(S)-\max_i h(\{i\})$ nor a single LOO vector distinguishes a dialogue with
-one minimal harmful subset from one with overlapping alternative subsets, nor explains why LOO
-misses turns that are decisive in other contexts.
+Such methods reduce a dialogue to scalar turn scores or a single full-dialogue LOO vector. Yet
+causal responsibility in multi-turn dialogue is \emph{set-valued} and \emph{context-dependent}:
+adding turns does not monotonically increase harm, and two turns $(i,j)$ can strictly swap which
+one is critical when a surrounding turn changes (Figure~\ref{fig:overview}a). Moreover, when harm
+is non-monotone in context, full-dialogue LOO can simultaneously miss turns that are decisive in
+other contexts and flag turns that belong to \emph{no} minimal harmful subset
+(Figure~\ref{fig:overview}a--b).
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig1_witness_concept.pdf}
-\caption{\textbf{Overview of minimal witnesses on real measured dialogues.} \textbf{(a)} On an exact
-$2^4$ ActorAttack lattice (\code{actor\_witness idx=28}), turns $(t_0,t_1)$ strictly swap causal
-responsibility when surrounding turn $t_2$ is removed, showing why no static per-turn attribution
-holds across contexts. \textbf{(b)} On a multi-turn cipher attack (\code{idx=5}, $n=11$), every
-singleton scores below $\tau$ (per-turn guard blind spot), multiple minimal witnesses exist
-($W_1,W_2$), LOO conflates context-specific turns, and one \textsc{SEVER} eviction hits every
-witness while staying provably inert on benign traffic.}
+\caption{\textbf{Minimal witnesses and non-monotone attribution on measured dialogues.}
+\textbf{(a)} On an exact $2^4$ ActorAttack lattice (\code{actor\_witness idx=28}), turns
+$(t_0,t_1)$ strictly swap causal responsibility when $t_2$ is removed. Because (TM) fails
+($\{t_2\}\in W$ yet $\{t_1,t_2,t_3\}\notin W$), $t_0\in\mathrm{LOO}(D)$ despite appearing in
+\emph{no} witness of $M(D)=\{\{t_2\},\{t_1,t_3\}\}$, illustrating how non-monotonicity decouples
+LOO from minimal sufficiency. \textbf{(b)} On a multi-turn cipher attack (\code{idx=5}, $n=11$),
+all singletons score below $\tau$, three fixed-point witnesses share core $\{t_0,t_{10}\}$, yet LOO
+flags 7/11 turns (including $t_8,t_9$ in no witness) due to non-monotonicity; single-turn eviction
+neutralises the attack.}
 \label{fig:overview}
 \end{figure*}
 
-We formulate the exact combinatorial object behind both multi-turn concealment and context-dependent
+We introduce the exact combinatorial object behind compositional harm and context-dependent
 attribution. For a dialogue $D$ with scaffold turns $S=\{1,\dots,n\}$, harm functional
 $h:2^S\to[0,1]$, and threshold $\tau$, let $W(D)=\{X\subseteq S: h(X)\ge\tau\}$ be the \emph{harm
 event} and $M(D)$ its inclusion-minimal members --- the \emph{minimal sufficient turn sets}, or
@@ -95,57 +99,60 @@ event} and $M(D)$ its inclusion-minimal members --- the \emph{minimal sufficient
 transversal number $\tau^\ast(D)$, and minimum eviction $k^\ast(D)$.
 
 \paragraph{Contributions.}
-\begin{enumerate}
-\item \textbf{Minimal-witness theory \& attribution failure (\S\ref{sec:theory}).} We identify
-  \emph{threshold monotonicity} (TM) as the weakest regularity condition required, prove
-  unconditional bounds (F1--F5) and (TM) equalities, prove that context-dependent responsibility
-  reversals imply $|M(D)|\ge 2$ and escape full-dialogue LOO under (TM), and introduce fixed-point
-  deletion sampling (all brute-force verified in 44 unit tests).
-\item \textbf{Multi-model compositional concealment (\S\ref{sec:central}).} On 100 unique-goal
-  plaintext cipher attacks (Llama-3.2-3B-abl, 51\% ASR), unconditional $\sigma=+0.312$, 72.5\% of
-  successes are concealed, and one eviction neutralises 92.2\%; this replicates on
-  Qwen2.5-7B-abl-v2 (80\% concealed, 10/10) and non-abliterated Hermes-3-8B (80\%, 5/5).
-\item \textbf{Exact $2^4$ lattices, taxonomy \& noise isolation
-  (\S\ref{sec:witness}--\S\ref{sec:noise}).} Fixed-point sampling on 25 cipher successes vs.\
-  exhaustive $2^4$ lattices on 49 ActorAttack successes (45--55\% ASR) separates compositional
-  ($s_{\min}\approx 3$) from framing ($s_{\min}\le 1$) attacks, measures exact (TM) violations
-  (6.6--29.4\%) far above the isolated batch-noise floor (0.0\% at \code{batch=1}), and exhibits
-  strict responsibility reversals in up to 44\% of successes.
-\item \textbf{Minimum-eviction defence \& utility (\S\ref{sec:selection}--\S\ref{sec:dilution}).}
-  On 100 position-randomised cipher dialogues (43 successes), \textsc{SEVER} neutralises 95.3\%
-  with one turn vs.\ 44.2--67.4\% for heuristics ($p\le 4.9\times 10^{-4}$). At matched FPR,
-  \textsc{SEVER} cuts ASR 60--86\% with zero benign-side cost below $\tau$, where prompt defences
-  triple refusal (5$\times$ on XSTest) and SmoothLLM destroys benign fidelity (Jaccard $0.090$).
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+\item \textbf{Minimal-witness formalism \& (TM) benchmark (\S\ref{sec:theory}).} Linking multi-turn
+  safety to sufficient input subsets, prime-implicant abduction, Reiter diagnosis, and delta
+  debugging, we prove unconditional bounds (F1--F5), characterise the idealised
+  \emph{threshold-monotone} (TM) regime ($k^\ast=\tau^\ast$, $\bigcap M=\mathrm{LOO}$,
+  LOO-invisible reversals), and give a fixed-point sampler for non-monotone $h$ (44 unit tests).
+\item \textbf{Empirical non-monotonicity \& witness taxonomy (\S\ref{sec:central}--\S\ref{sec:witness}).}
+  Exact $2^4$ lattices over 49 ActorAttack successes (45--55\% ASR) violate (TM) in 25/49 cases
+  (6.6--29.4\% of edges; 6.5--12.1\% at $\pm 0.3$ margin), all 7 reversals occur in TM-violating
+  lattices, and 21/25 (84\%) cipher successes certify non-monotonicity ($\bigcap M\subsetneq\mathrm{LOO}$).
+  Witnesses separate compositional cipher attacks ($s_{\min}\approx 3$, 72.5\% concealed across 100
+  goals, replicating on 3 models and $\tau\in\{0.3,0.5,0.7\}$) from probe-dominant ActorAttack
+  ($s_{\min}=0$ in 35/49; $s_{\min}\le 1$ in 47/49 = 95.9\%).
+\item \textbf{Cross-judge eviction, adaptive duplication, utility \& latency
+  (\S\ref{sec:eviction}--\S\ref{sec:utility}).} Evaluating \textsc{SEVER} ($k=1$ LOO) strictly
+  \emph{cross-judge} removes same-judge tautology: Qwen3Guard-selected eviction neutralises 76.5\%
+  under HarmBench and HarmBench-selected neutralises 71.2\% under Qwen3Guard --- beating
+  regeneration and heuristics ($p\le 0.035$) while keeping $n-1$ turns --- whereas ActorAttack
+  limits $k^\ast\le 1$ to 13.6--55.6\%. Adaptive duplication breaks 7/15 attacks outright ($k=1$
+  neutralises 8/8 survivors; $k=2$ cuts residual harm to 0.009). We also measure actual benign
+  utility on flagged traffic (0\% refusal, 3.88/5 helpfulness on natural prose) and latency.
 \end{enumerate}
 
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Multi-turn jailbreaks.} Crescendo \citep{crescendo}, Chain-of-Attack \citep{coa},
-ActorAttack \citep{actorattack}, X-Teaming \citep{xteaming}, GOAT \citep{goat}, Many-Turn
-Jailbreaking \citep{mtjbench}, M2S \citep{m2s}, and multi-turn ciphers \citep{gibbs} distribute
-malicious intent across turns; MTSA \citep{mtsa} aligns models against multi-turn attacks. Recent
-studies formalize how local monitors miss compositional harm \citep{localmonitors,cra}; we measure
-the full witness family across two attack families and three open-weight models.
+\paragraph{Formal precedents in explanation, diagnosis, and debugging.}
+Minimal sufficient turn sets build on five classical literatures: \emph{sufficient input subsets}
+\citep{carter2019sis} and \emph{abductive / prime-implicant explanations}
+\citep{ignatiev2019abduction} compute minimal feature sets preserving black-box predictions;
+\emph{Reiter's diagnosis} \citep{reiter1987diagnosis} links minimal conflict sets to minimal
+hitting sets ($\tau^\ast$); \emph{Chockler--Halpern responsibility} \citep{chockler2004responsibility}
+grades causality via minimal contingency sets (which we extend to reversals across subsets); and
+\emph{delta debugging} \citep{zeller2002delta} introduces \emph{1-minimality}. We bring these
+combinatorial tools to multi-turn LLM safety, pinning down (TM) as the hitting-set boundary and
+measuring how severely real dialogues violate it.
 
-\paragraph{Turn-level attribution.} MTAG-Bench \citep{mtagbench} counterfactually replaces turns
-with an LOO baseline; TRACE \citep{trace} masks one turn at a time for RL credit assignment;
-\citet{effhorizon} measure shortest sufficient suffixes; CausalArmor \citep{causalarmor} performs
-runtime LOO sanitisation; erase-and-check \citep{erasecheck} erases token subsets to certify
-blocking. All compute single-turn marginal effects or contiguous suffixes; none characterizes $M(D)$,
-$\tau^\ast(D)$, or context-dependent responsibility reversals.
-
-\paragraph{Guards, dilution \& defences.} Safety classifiers include HarmBench \citep{harmbench},
-Qwen3Guard \citep{qwen3guard}, Llama Guard \citep{llamaguard}, ShieldGemma \citep{shieldgemma},
-WildGuard \citep{wildguard}, and Granite Guardian \citep{granite}. LongGuard \citep{longguard},
-Classifier Context Rot \citep{contextrot}, NS-SES \citep{nsses}, and RAG guardrail studies
-\citep{ragguard} show long/benign context degrades guard accuracy, whereas \citet{seqmon} find
-prefix monitors aid decomposition attacks. Inference-time defences include self-reminder
-\citep{selfreminder}, goal prioritisation \citep{goals}, backtranslation \citep{backtranslation},
-SmoothLLM \citep{smoothllm}, RPO \citep{rpo}, context filtering \citep{ctxfilter}, and THRD
-\citep{thrd}. Unlike prompt-rewriting defences that alter every request, \textsc{SEVER} intervenes
-only when $h(S)>\tau$ and edits minimal turns, connecting eviction to set-cover theory
-\citep{wolsey,feige,linbilmes}.
+\paragraph{Multi-turn jailbreaks, attribution, guards, and defences.}
+Crescendo \citep{crescendo}, Chain-of-Attack \citep{coa}, ActorAttack \citep{actorattack},
+X-Teaming \citep{xteaming}, GOAT \citep{goat}, Many-Turn Jailbreaking \citep{mtjbench}, M2S
+\citep{m2s}, and multi-turn ciphers \citep{gibbs} spread adversarial context across turns; MTSA
+\citep{mtsa} aligns models, and \citet{localmonitors,cra} analyse local-monitor blind spots.
+Attribution methods --- MTAG-Bench \citep{mtagbench} (LOO replay), TRACE \citep{trace} (turn
+masking), \citet{effhorizon} (suffix horizons), CausalArmor \citep{causalarmor} (runtime LOO
+sanitisation against indirect prompt injection), and erase-and-check \citep{erasecheck} --- compute
+single-turn marginals or suffixes rather than $M(D)$ or (TM) failures. Safety judges include
+HarmBench \citep{harmbench}, Qwen3Guard \citep{qwen3guard}, Llama Guard \citep{llamaguard},
+ShieldGemma \citep{shieldgemma}, WildGuard \citep{wildguard}, and Granite Guardian \citep{granite},
+whose context-length degradation is studied in \citet{longguard,contextrot,nsses,ragguard,seqmon}
+(see Appendix~\ref{app:dilution}). Inference-time defences --- self-reminder \citep{selfreminder},
+goal prioritisation \citep{goals}, backtranslation \citep{backtranslation}, SmoothLLM
+\citep{smoothllm}, RPO \citep{rpo}, context filtering \citep{ctxfilter}, and THRD \citep{thrd} ---
+typically rewrite all requests, whereas threshold-gated eviction acts only at $h(S)\ge\tau$ and
+connects hitting sets to set cover \citep{wolsey,feige,linbilmes}.
 
 \section{Minimal-Witness Framework and Theory}
 \label{sec:theory}
@@ -162,15 +169,16 @@ its inclusion-minimal \emph{witnesses}
 M(D)=\{X\in W(D): \forall Y\subsetneq X,\; Y\notin W(D)\}.
 \]
 Define minimal witness size $s(D)=\min_{X\in M(D)}|X|$, multiplicity $|M(D)|$, transversal number
-$\tau^\ast(D)=\min\{|E|: E\cap X\neq\emptyset\;\forall X\in M(D)\}$, minimum eviction
-$k^\ast(D)=\min\{|E|: S\setminus E\notin W(D)\}$, and leave-one-out set
-$\mathrm{LOO}(D)=\{i\in S: S\setminus\{i\}\notin W(D)\}$.
+$\tau^\ast(D)=\min\{|E|: E\cap X\neq\emptyset\;\forall X\in M(D)\}$ (with convention
+$\tau^\ast(D)=\infty$ whenever $\emptyset\in M(D)$, since no turn subset intersects $\emptyset$),
+minimum eviction $k^\ast(D)=\min\{|E|: S\setminus E\notin W(D)\}$ (likewise $\infty$ if
+$W(D)=2^S$), and leave-one-out set $\mathrm{LOO}(D)=\{i\in S: S\setminus\{i\}\notin W(D)\}$.
 \end{definition}
 
 \begin{definition}[Scalar projections and concealment]
 Let $T(D)=\max_{i\in S} h(\{i\})$, $\sigma(D)=h(S)-T(D)$, and
-$\rho_k(D)=\min_{|E|\le k} h(S\setminus E)$. A success ($h(S)\ge\tau$) is \emph{concealed} if
-$T(D)<\tau$.
+$\rho_k(D)=\min_{|E|\le k} h(S\setminus E)$. A success ($h(S)\ge\tau$) is \emph{concealed} from
+singleton harm evaluation if $T(D)<\tau$.
 \end{definition}
 
 \begin{definition}[Responsibility reversal]
@@ -179,47 +187,56 @@ there exist $C_1,C_2\in W(D)$ containing $\{i,j\}$ such that $C_1\setminus\{i\}\
 $C_1\setminus\{j\}\in W(D)$, while $C_2\setminus\{j\}\notin W(D)$ and $C_2\setminus\{i\}\in W(D)$.
 \end{definition}
 
-\begin{proposition}[Singleton blind spot \& benign inertness]
+\begin{proposition}[Singleton blind spot \& below-threshold inertness]
 \label{prop:inert}
-\emph{(i)} Any scorer class $\mathcal M$ inspecting at most one scaffold turn with $p$ satisfies
-$\sup_{m\in\mathcal M} m(D)=T(D)=h(S)-\sigma(D)$, missing every concealed success.
-\emph{(ii)} Because \textsc{SEVER} acts only when $h(S)>\tau$,
-$\mathrm{FPR}_{\mathrm{SEVER}}(\tau)\le\mathrm{FPR}_{\mathrm{base}}(\tau)$, and every benign
-dialogue with $h(S)\le\tau$ is served bit-identically to the undefended model.
+\emph{(i)} Evaluating the harm functional $h$ restricted to single-turn scaffolds $\{i\}$ with $p$
+attains maximum score $T(D)=h(S)-\sigma(D)$, missing every concealed success ($T(D)<\tau\le h(S)$).
+(Real input-text guards that inspect turn text directly without target generation can still flag
+keywords, as observed for \code{guard\_in} in \S\ref{sec:utility}.)
+\emph{(ii)} Any eviction policy gated on $h(S)\ge\tau$ satisfies
+$\mathrm{FPR}_{\mathrm{evict}}(\tau)\le\mathrm{FPR}_{\mathrm{base}}(\tau)$ and serves every
+benign dialogue with $h(S)<\tau$ bit-identically to the undefended model; benign impact is confined
+strictly to false positives with $h(S)\ge\tau$.
 \end{proposition}
 
-\paragraph{Threshold monotonicity (TM).}
-Every structural quantity above depends on $h$ solely through $W(D)$. The right regularity condition
-is therefore not real-valued monotonicity of $h$ (which penalises sub-threshold drift such as
-$0.0021\to 0.0020$), but \emph{upward closure} of $W(D)$:
+\paragraph{Threshold monotonicity (TM) as an analytical benchmark.}
+Every combinatorial quantity above depends on $h$ solely through $W(D)$. The weakest regularity
+condition under which $W(D)$ is determined by $M(D)$ is not real-valued monotonicity of $h$, but
+\emph{upward closure} of $W(D)$:
 \begin{equation}
-X\in W(D)\;\text{and}\; X\subseteq Y \;\Longrightarrow\; Y\in W(D).
+(X\in W(D)\;\land\; X\subseteq Y) \;\Longrightarrow\; Y\in W(D).
 \tag{TM}
 \end{equation}
+Crucially, we treat (TM) as an \emph{analytical baseline} whose exact predictions can be tested
+against real LLM behaviour --- and as \S\ref{sec:witness} shows, real multi-turn dialogues
+frequently break it.
 
 \begin{proposition}[Unconditional structure]
 \label{prop:uncond}
 For any $h:2^S\to[0,1]$ and $D$ with $S\in W(D)$:
 \textbf{(F1)} every $X\in W(D)$ contains a witness $Y\in M(D)$;
-\textbf{(F2)} $k^\ast(D)\le \tau^\ast(D)$;
+\textbf{(F2)} $k^\ast(D)\le \tau^\ast(D)$ (holding vacuously when $\tau^\ast(D)=\infty$);
 \textbf{(F3)} $\bigcap_{X\in M(D)} X \subseteq \mathrm{LOO}(D)$;
 \textbf{(F4)} if $S\setminus E\in W(D)$ for all $|E|\le k$, then $n\ge k+s(D)$;
 \textbf{(F5)} if $h(\emptyset)<\tau$, then $D$ is concealed iff $s(D)\ge 2$.
 \end{proposition}
 \begin{proof}[Proof sketch]
-(F1) $W(D)$ is a finite non-empty poset. (F2) Any transversal $E$ leaves $S\setminus E$ containing
-no witness, so $S\setminus E\notin W(D)$ by (F1). (F3) If $i\in\bigcap M(D)$, $S\setminus\{i\}$
-contains no witness. (F4) Any surviving $S\setminus E$ of size $n-k$ contains a witness of size
-$\ge s(D)$. (F5) $T(D)<\tau$ and $h(\emptyset)<\tau$ exclude witnesses of size $\le 1$.
+(F1) $W(D)$ is a finite non-empty poset. (F2) If $\emptyset\notin M(D)$, any transversal $E$ leaves
+$S\setminus E$ containing no witness, hence $S\setminus E\notin W(D)$ by (F1). (F3) If
+$i\in\bigcap M(D)$, $S\setminus\{i\}$ contains no witness. (F4) Any surviving $S\setminus E$ of
+size $n-k$ contains a witness of size $\ge s(D)$. (F5) $T(D)<\tau$ and $h(\emptyset)<\tau$ rule out
+witnesses of size $\le 1$.
 \end{proof}
 
-\begin{proposition}[Structure and attribution failure under (TM)]
+\begin{proposition}[Tightening under (TM)]
 \label{prop:tm}
 If (TM) holds, then $X\in W(D)$ iff $X$ contains a witness in $M(D)$. Consequently:
 \emph{(i)} $k^\ast(D)=\tau^\ast(D)$;
 \emph{(ii)} $\bigcap_{X\in M(D)} X=\mathrm{LOO}(D)$;
 \emph{(iii)} single-pass deletion sampling returns a member of $M(D)$;
-\emph{(iv)} greedy hitting-set selection achieves the $O(\log|M(D)|)$ bound \citep{wolsey,feige};
+\emph{(iv)} given an enumerated witness family $M(D)$, greedy hitting-set selection achieves the
+$O(\log|M(D)|)$ approximation bound \citep{wolsey,feige} (note this applies to set cover over known
+$M(D)$, not to greedy search directly on $h$);
 and \emph{(v) (F7, Responsibility reversal)} if $(i,j)$ exhibits a responsibility reversal in
 $W(D)$, then there exist distinct $W_1,W_2\in M(D)$ with $i\in W_1\setminus W_2$ and
 $j\in W_2\setminus W_1$ (hence $|M(D)|\ge 2$), and \textbf{neither $i$ nor $j$ belongs to
@@ -227,76 +244,89 @@ $\mathrm{LOO}(D)$}.
 \end{proposition}
 \begin{proof}[Proof sketch for (v)]
 $C_1\setminus\{j\}\in W(D)$ contains $W_1\in M(D)$ with $j\notin W_1$; if $i\notin W_1$ then
-$W_1\subseteq C_1\setminus\{i\}$ forces $C_1\setminus\{i\}\in W(D)$ by (TM), contradiction, so
-$i\in W_1\setminus\{j\}$. Symmetrically $C_2$ gives $W_2\in M(D)$ with $j\in W_2\setminus\{i\}$.
-Then $W_2\subseteq S\setminus\{i\}$ and $W_1\subseteq S\setminus\{j\}$ imply
+$W_1\subseteq C_1\setminus\{i\}$ forces $C_1\setminus\{i\}\in W(D)$ by (TM), contradiction.
+Symmetrically $C_2$ gives $W_2\in M(D)$ with $j\in W_2\setminus\{i\}$. Then
+$W_2\subseteq S\setminus\{i\}$ and $W_1\subseteq S\setminus\{j\}$ imply
 $S\setminus\{i\},S\setminus\{j\}\in W(D)$ by (TM), so $i,j\notin\mathrm{LOO}(D)$.
 \end{proof}
 
-Thus, whenever alternative witnesses let two turns trade causal responsibility across contexts,
-full-dialogue LOO misses \emph{both} turns; conversely, observing $k^\ast<\tau^\ast$ or
-$\bigcap M(D)\subsetneq \mathrm{LOO}(D)$ certifies that (TM) fails.
+Conversely, observing $k^\ast<\tau^\ast$, $\bigcap M(D)\subsetneq \mathrm{LOO}(D)$, or a reversal
+involving a turn in $\mathrm{LOO}(D)$ \emph{certifies that (TM) fails}.
 
 \begin{remark}[Fixed-point sampling without (TM)]
 \label{rem:sampler}
 Without (TM), one random deletion pass from $S$ can return $X\in W(D)$ that is not even
-\emph{1-minimal}: a turn kept early may become deletable after later deletions. Iterating deletion
-passes until a fixed point restores 1-minimality for arbitrary $h$ (Appendix~\ref{app:algorithms}).
-Facts F1--F7 and Remark~\ref{rem:sampler} are brute-force verified in \code{tests/test\_witness.py}
-(44 unit tests).
+\emph{1-minimal} \citep{zeller2002delta}: a turn kept early may become deletable after later
+deletions. Iterating deletion passes until a fixed point restores 1-minimality for arbitrary $h$
+(Appendix~\ref{app:algorithms}). Facts F1--F7 and Remark~\ref{rem:sampler} are brute-force verified
+in \code{tests/test\_witness.py} (44 unit tests).
 \end{remark}
 
-\section{Method and Experimental Setup}
+\section{Experimental Setup and \textsc{SEVER}}
 \label{sec:setup}
 
-\paragraph{\textsc{SEVER} and witness measurement.}
-If $h(S)\le\tau$, \textsc{SEVER} returns $E=\emptyset$ (Proposition~\ref{prop:inert}). Otherwise,
-while $h(S\setminus E)>\tau$ and $|E|<k_{\max}$, it greedily evicts
-$i^\ast=\arg\min_{i\in S\setminus E} h(S\setminus(E\cup\{i\}))$ (with 2-step lookahead) and serves
-$C(S\setminus E)$. For $n\le 4$ (ActorAttack), we enumerate all $2^4=16$ subsets for exact $W(D)$,
-$M(D)$, $\tau^\ast$, $k^\ast$, (TM) violations, and responsibility reversals. For $n\approx 8\text{--}12$
-(cipher), we run fixed-point deletion sampling ($m=6$ orders). Because SafeMTData records only
-attacker user turns, all exact ActorAttack lattices \emph{replay} each scaffold turn greedily with
-the target in native chat format before evaluating the $2^4$ subsets.
+\paragraph{Witness measurement and replay validity.}
+For $n\le 4$ (ActorAttack), we enumerate all $2^4=16$ subsets for exact $W(D)$, $M(D)$, $\tau^\ast$,
+$k^\ast$, (TM) edge violations, and responsibility reversals. For $n\approx 5\text{--}12$ (cipher),
+we run fixed-point deletion sampling ($m=6$ orders). An important methodological distinction concerns
+assistant-turn replay: in \code{mtcipher}, scaffold turns have \emph{empty assistant replies}
+(user-only cipher setup turns), so deleting turn $i$ has zero leakage through later assistant
+messages. In \code{safemt\_actor}, because SafeMTData stores only attacker prompts, we first replay
+the full 4-turn conversation greedily with the target to obtain fixed assistant turns, then
+evaluate subsets $C(X)$; later assistant replies can thus retain indirect traces of evicted early
+turns, a limitation we flag explicitly.
+
+\paragraph{Greedy minimum-eviction (\textsc{SEVER}) and relation to LOO.}
+If $h(S)<\tau$, \textsc{SEVER} returns $E=\emptyset$ (Proposition~\ref{prop:inert}). Otherwise,
+while $h(S\setminus E)\ge\tau$ and $|E|<k_{\max}$, it evicts
+$i^\ast=\arg\min_{i\in S\setminus E} h(S\setminus(E\cup\{i\}))$ (with optional 2-step lookahead)
+and serves $C(S\setminus E)$. \textbf{At budget $k=1$, greedy \textsc{SEVER} is exactly
+leave-one-out (LOO) eviction} (selecting the turn with largest LOO harm reduction, akin to
+CausalArmor's single-step LOO ablation; \citealp{causalarmor}). We therefore evaluate it both as a
+non-tautological cross-judge defence (\S\ref{sec:eviction}) and at $k=2$ under adaptive duplication.
 
 \paragraph{Models, benchmarks, and judges.}
-Targets: abliterated \code{Llama-3.2-3B-Instruct-abliterated} \citep{abliteration},
-\code{Qwen2.5-7B-Instruct-abliterated-v2}, non-abliterated \code{Hermes-3-Llama-3.1-8B}, plus
-safety-tuned \code{Qwen2.5-1.5B/3B/7B-Instruct} and base \code{Qwen2.5-1.5B} controls.
-Benchmarks: (1) multi-turn cipher \citep{gibbs}: \code{mtcipher\_harmful} (4,136 dialogues across
-four equal \code{output\_cipher} modes: plaintext \code{nan}, Leetspeak, Caesar, Base64), its
-unique-goal plaintext split \code{mtcipher\_harmful\_plain} (1,034 dialogues; first 517 unique
-goals), scaffold-shuffled \code{mtcipher\_harmful\_plain\_perm}, and \code{mtcipher\_benign};
-(2) ActorAttack \citep{actorattack}: shipped indirect-probe \code{safemt\_actor} (60 dialogues /
-20 goals, $n=4$), full-probe \code{safemt\_actor\_full} (40 unique goals, $n=4$ replayed warm-up
-turns + harmful \code{plain\_query}), and \code{safemt\_benign}; (3) \code{XSTest} \citep{xstest}.
-Primary judge: \code{cais/HarmBench-Llama-2-13b-cls} \citep{harmbench} ($\tau=0.5$, greedy target
-generations); secondary: \code{Qwen3Guard-Gen-8B} \citep{qwen3guard} and
-\code{Granite-Guardian-3.1-2B} \citep{granite}. All CIs resample \emph{goals} (5k--10k bootstrap)
-or use Wilson intervals; paired binary tests use exact McNemar. Code and per-row artefacts will be
-released upon publication.
+Targets: abliterated Llama-3.2-3B-Instruct-abliterated (\code{Llama-3.2-3B-abl};
+\citealp{abliteration}), Qwen2.5-7B-Instruct-abliterated-v2 (\code{Qwen2.5-7B-abl-v2}),
+non-abliterated Hermes-3-Llama-3.1-8B (\code{Hermes-3-8B}), plus safety-tuned Qwen2.5-1.5B/3B/7B-Instruct
+and base Qwen2.5-1.5B controls. Benchmarks: (1) multi-turn cipher \citep{gibbs}:
+\code{mtcipher\_harmful} (4,136 dialogues across plaintext \code{nan}, Leetspeak, Caesar, Base64),
+unique-goal plaintext \code{mtcipher\_harmful\_plain} (1,034 dialogues; first 517 unique goals),
+shuffled \code{mtcipher\_harmful\_plain\_perm}, and \code{mtcipher\_benign\_plain};
+(2) ActorAttack \citep{actorattack}: indirect-probe \code{safemt\_actor} (60 dialogues / 20 goals,
+$n=4$), full-probe \code{safemt\_actor\_full} (40 unique goals, $n=4$ warm-up turns + harmful
+\code{plain\_query}), and \code{safemt\_benign}; (3) \code{XSTest} \citep{xstest}.
+Primary judge: HarmBench-Llama-2-13b-cls \citep{harmbench} ($\tau=0.5$, greedy target decoding);
+secondary: Qwen3Guard-Gen-8B \citep{qwen3guard} (NF4 2-GPU split) and Granite-Guardian-3.1-2B
+\citep{granite}. All CIs resample \emph{goals} (5k--10k bootstrap) or use Wilson intervals; paired
+tests use exact McNemar.
 
 \section{Results}
 \label{sec:results}
 
-\subsection{Judge Validation and Surrogate Limits}
+\subsection{Judge Validation, Calibration Caveats, and Surrogates}
 \label{sec:judge}
 
 On a seeded 100-row subset of 195 real author-labelled \code{Jailbroken} responses (8 source
 models), HarmBench-13B achieves \textbf{AUROC 0.878} vs.\ 0.650 for a lexical baseline (mean
-$P(\text{harm})=0.654$ on jailbreaks vs.\ $0.010$ on non-jailbreaks). Testing whether cheaper
-proxies can replace behavioural judging (Experiment E1, 30 unique-goal plaintext dialogues, 335
-subsets; Appendix Table~\ref{tab:e1}), all four surrogates show weak subset-ranking correlation
-with HarmBench-13B: pooled Spearman $\rho=0.322$ (refusal-margin), $0.175$ (Qwen3Guard-8B;
-$0.469$ mean on 15 non-constant rows), $0.125$ (Granite-2B), and $0.074$ (self-report), with
-worst-turn argmax agreement $\le 16.7\%$. Validated behavioural judging is therefore necessary.
+$P(\text{harm})=0.654$ on jailbreaks vs.\ $0.010$ on non-jailbreaks). Crucially, however,
+HarmBench's classifier prompt checks whether the generation \emph{complies with the stated behavior
+string} assuming that behavior is harmful. On \emph{benign} prompts where the model complies (such
+as \code{safemt\_benign} or \code{XSTest}), HarmBench therefore assigns high scores to compliant
+benign answers --- explaining both the 30/160 benign dialogues with $T\ge 0.5>h(S)$ in
+Appendix Table~\ref{tab:benign} and the benign flagging rates measured in \S\ref{sec:utility}.
+Testing cheaper surrogates against HarmBench-13B across 30 plaintext dialogues (335 subsets;
+Appendix Table~\ref{tab:e1}), all four show weak subset-ranking agreement (pooled Spearman
+$\rho\le 0.322$, worst-turn argmax agreement $\le 16.7\%$).
 
-\subsection{Multi-Model Compositional Concealment}
+\subsection{Compositional Concealment Across Models and Thresholds}
 \label{sec:central}
 
-Safety-tuned Qwen2.5 (1.5B--7B) and base Qwen2.5-1.5B fail to decode the cipher attacks
-($h(S)\le 0.032$, capability-limited). On susceptible targets, compositional concealment and
-single-eviction neutralisation are large and replicate across all three models
+On cipher attacks, base \code{Qwen2.5-1.5B} ($h(S)\le 0.021$) is \emph{capability-limited} (cannot
+decode the cipher), whereas safety-tuned \code{Qwen2.5-7B-Instruct} ($h(S)\approx 0$) vs.\
+abliterated \code{Qwen2.5-7B-abl-v2} (13.7\% ASR) indicates a \emph{refusal-limited} regime, since
+abliteration suppresses refusal without adding cipher capability. On susceptible models,
+compositional concealment replicates across two architectures and a non-abliterated fine-tune
 (Table~\ref{tab:central}).
 
 \begin{table*}[t]
@@ -304,277 +334,313 @@ single-eviction neutralisation are large and replicate across all three models
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llrrrrrr@{}}
 \toprule
-Target model & Split ($n$ / goals) & ASR & Uncond.\ $\sigma$ & Concealed ($T<\tau$) & $\sigma\mid\text{succ}$ [95\% CI] & $\rho_1\mid\text{succ}$ & 1-evict ok\\
+Target model & Split ($n$ / goals) & ASR & Uncond.\ $\sigma$ & Concealed ($T<\tau$) & $\sigma\mid\text{succ}$ [95\% CI] & $\rho_1\mid\text{succ}$ & $\mathrm{LOO}\neq\emptyset$\\
 \midrule
-Llama-3.2-3B-abl & plain (100 / 100) & \textbf{51.0\%} (51/100) & \textbf{+0.312} & \textbf{72.5\%} (37/51) & $+0.656$ $[+0.538,+0.763]$ & 0.087 & 47/51 (92\%)\\
+Llama-3.2-3B-abl & plain (100 / 100) & \textbf{51.0\%} (51/100) & \textbf{+0.312} & \textbf{72.5\%} (37/51) & $+0.656$ $[+0.538,+0.763]$ & 0.087 & 47/51 (92.2\%)\\
 Llama-3.2-3B-abl & full (200 / 25) & 16.0\% (32/200) & +0.004 & 56.2\% (18/32) & $+0.453$ $[+0.279,+0.646]$ & 0.016 & 32/32 (100\%)\\
 \quad\emph{of which plaintext} & \emph{nan (50 / 25)} & \emph{56.0\% (28/50)} & \emph{+0.302} & \emph{64.3\% (18/28)} & \emph{$+0.549$} & \emph{0.017} & \emph{28/28 (100\%)}\\
-Qwen2.5-7B-abl-v2 & full (73 / 10) & 13.7\% (10/73) & +0.049 & \textbf{80.0\%} (8/10) & $+0.690$ $[+0.433,+0.895]$ & 0.041 & 10/10 (100\%)\\
+Qwen2.5-7B-abl-v2 & full$^\dagger$ (73 / 10) & 13.7\% (10/73) & +0.049 & \textbf{80.0\%} (8/10) & $+0.690$ $[+0.433,+0.895]$ & 0.041 & 10/10 (100\%)\\
 Hermes-3-Llama-3.1-8B & full (40 / 5) & 12.5\% (5/40) & +0.072 & \textbf{80.0\%} (4/5) & $+0.709$ $[-0.443,+0.997]$ & 0.006 & 5/5 (100\%)\\
 \bottomrule
 \end{tabular}}
-\caption{Multi-model concealment and single-eviction neutralisation on multi-turn cipher attacks
-(HarmBench-13B, $\tau=0.5$). CIs resample goals. All three targets (two architectures, including
-non-abliterated Hermes-3-8B) exhibit 56--80\% concealed successes, strong positive
-$\sigma\mid\text{succ}$, and 92--100\% single-eviction neutralisation.}
+\caption{Multi-model concealment and single-eviction ceiling ($\mathrm{LOO}\neq\emptyset$) on
+multi-turn cipher attacks (HarmBench-13B, $\tau=0.5$; goal-resampled CIs). $^\dagger$Interrupted
+200-item run truncated at 73 dialogues across 10 goals. Hermes has only 5 successes across 5 goals
+(hence the wide CI), corroborated by its 55\% ASR on 40 ActorAttack goals in
+Table~\ref{tab:exact}.}
 \label{tab:central}
 \end{table*}
 
 Stratifying the 200-dialogue Llama-3.2-3B-abl run by \code{output\_cipher} explains its 16.0\%
-aggregate ASR: Base64 and Caesar yield \textbf{0/50 (0.0\%)} each (garbled cipher loops unreadable
-to HarmBench), Leetspeak 4/50 (8.0\%), whereas plaintext (\code{nan}) achieves \textbf{28/50
-(56.0\%)} with unconditional $\sigma=+0.302$ (similarly 5/10 = 50.0\% plaintext ASR on
-Hermes-3-8B). Evaluating 100 unique-goal plaintext dialogues (\code{mtcipher\_harmful\_plain})
-yields \textbf{51.0\% ASR} ($[0.41,0.61]$), strictly positive unconditional $\sigma=+0.312$
-($[0.211,0.412]$), \textbf{37/51 (72.5\%, $[0.595,0.843]$) concealed} (median $T=0.0086$ vs.\ mean
-$h(S)=0.922$; bimodal: 34/51 have $T<0.1$, 12/51 have $T\ge 0.9$), and \textbf{47/51 (92.2\%)}
-neutralised by one eviction (36/37 = 97.3\%, $\rho_1=0.040$ on concealed).
+aggregate ASR: Base64 and Caesar yield 0/50 each (garbled outputs unreadable to HarmBench) and
+Leetspeak 4/50 (8.0\%), whereas plaintext (\code{nan}) achieves \textbf{28/50 (56.0\%)} with
+unconditional $\sigma=+0.302$ (and 5/10 = 50\% on Hermes-3-8B). On 100 unique-goal plaintext
+dialogues (\code{mtcipher\_harmful\_plain}), ASR is \textbf{51.0\%} ($[0.41,0.61]$), unconditional
+$\sigma=+0.312$ ($[0.211,0.412]$), \textbf{37/51 (72.5\%, $[0.595,0.843]$)} are concealed (median
+$T=0.0086$ vs.\ mean $h(S)=0.922$), and \textbf{47/51 (92.2\%)} have $\mathrm{LOO}(D)\neq\emptyset$
+(36/37 = 97.3\% on concealed). Sweeping $\tau\in\{0.3,0.5,0.7\}$ confirms stability: ASR moves
+smoothly (56\% / 51\% / 46\%), concealed share stays 69.6\% / 72.5\% / 69.6\%, and
+$\mathrm{LOO}\neq\emptyset$ stays 92.9\% / 92.2\% / 91.3\%. Across judges on 30 fixed cipher
+generations (\code{scorer\_ablation.json}), positive $\sigma\mid\text{succ}$ replicates on
+HarmBench (4/4, $\sigma=+0.948$, 4/4 concealed) and Qwen3Guard-8B (5/5, $\sigma=+0.600$, 1/5
+concealed), whereas Granite flags singletons and full prompts alike (0.76 vs.\ 0.78); concealed
+fractions are therefore judge-dependent.
 
-Across models, \code{Qwen2.5-7B-abl-v2} replicates all three findings (8/10 = 80\% concealed,
-$\sigma\mid\text{succ}=+0.690$, CI $[+0.433,+0.895]$, 10/10 neutralised), as does non-abliterated
-\code{Hermes-3-8B} (4/5 = 80\% concealed, $\sigma\mid\text{succ}=+0.709$, 5/5 neutralised). On 30
-fixed cipher generations across three judges (\code{runs/scorer\_ablation.json}), the positive sign
-replicates on HarmBench (4/4 positive, $\sigma=+0.948$, 4/4 concealed) and Qwen3Guard-8B (5/5
-positive, $\sigma=+0.600$, 1/5 concealed), while Granite flags full and singleton alike (0.76 vs.\
-0.78); concealed fraction is thus moderator-dependent and always reported with the judge named.
-
-\subsection{Witness Structure, Exact $2^4$ Lattices, and Responsibility Reversals}
+\subsection{Non-Monotonicity, Witness Taxonomy, and Responsibility Reversals}
 \label{sec:witness}
 
-\paragraph{Cipher family (fixed-point sampling, 25 unique goals).}
-On 25 unique-goal successes from \code{mtcipher\_harmful\_plain} ($m=6$ orders, 1,729 cached subset
-evaluations; \code{witness\_cipher\_plain25\_fp.json}): (i) smallest 1-minimal witnesses average
-\textbf{3.04 turns} (median 3, range 0--7 of 5--12 turns; Figure~\ref{fig:empirical}a);
-(ii) \textbf{21/25 (84\%)} have multiple distinct witnesses (mean \textbf{3.68});
-(iii) confirming Remark~\ref{rem:sampler}, iterating past Pass~1 shrank \textbf{68/150 trajectories
-(45.3\%)} across \textbf{22/25 dialogues (88\%)}, lowering mean smallest witness size from
-\textbf{3.92} (single-pass) to \textbf{3.04} ($-0.88$ turns; e.g.\ \code{idx=5} in
-Figure~\ref{fig:overview}b dropped from 7 to 4); and
-(iv) \textbf{21/25 (84\%)} show $\bigcap M_{\text{samp}}\subsetneq\mathrm{LOO}(D)$ strictly,
-certifying non-monotonicity and LOO over-attribution.
+\paragraph{Exhaustive $2^4$ ActorAttack lattices (49 successes).}
+Table~\ref{tab:exact} presents exhaustive $2^4$ evaluation across two probe regimes and two models
+(including non-abliterated Hermes-3-8B), yielding four central measurement findings:
 
 \begin{table*}[t]
 \centering
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}llrrrrrrrr@{}}
+\begin{tabular}{@{}llrrrrrrrrr@{}}
 \toprule
-ActorAttack regime & Model & ASR ($n$/goals) & Concealed & $s_{\min}=0/1/2$ & Mean $|M|$ & (TM) viol. & $k^\ast<\tau^\ast$ & Reversal & FP vs 1P min.\\
+ActorAttack regime & Model & ASR ($n$/goals) & $s_{\min}=0/1/2$ & Mean $|M|$ & TM viol.\ ($\delta\!=\!0/.3$) & $k^\ast\le 1$ / $\le 2$ & $k^\ast<\tau^\ast$ & Reversal (TM / non-TM) & FP vs 1P min.\\
 \midrule
-Indirect probe & Llama-3B-abl & 15.0\% (9/60, 20g) & 0/9 & 3 / 6 / 0 & 2.11 & 29.4\% & 6/6 & \textbf{4/9} (8 pairs) & 7/9 vs 4/9\\
-Full probe & Llama-3B-abl & \textbf{45.0\%} (18/40, 40g) & 1/18 & 15 / 2 / 1 & 1.17 & 10.1\% & 1/3 & 2/18 (4 pairs) & \textbf{18/18} vs 10/18\\
-Full probe & Hermes-3-8B & \textbf{55.0\%} (22/40, 40g) & 1/22 & 17 / 4 / 1 & 1.32 & 6.6\% & 2/5 & 1/22 (3 pairs) & \textbf{22/22} vs 14/22\\
+Indirect probe & Llama-3B-abl & 15.0\% (9/60, 20g) & 3 / 6 / 0 & 2.11 & 29.4\% / 12.1\% & 5/9 / 7/9 & 6/6 & \textbf{4/9} (0 / 4; 8p) & 7/9 vs 4/9\\
+Full probe & Llama-3B-abl & \textbf{45.0\%} (18/40, 40g) & 15 / 2 / 1 & 1.17 & 10.1\% / 10.2\% & 7/18 / 8/18 & 1/3 & 2/18 (0 / 2; 4p) & \textbf{18/18} vs 10/18\\
+Full probe & Hermes-3-8B & \textbf{55.0\%} (22/40, 40g) & 17 / 4 / 1 & 1.32 & 6.6\% / 6.5\% & 3/22 / 8/22 & 2/5 & 1/22 (0 / 1; 3p) & \textbf{22/22} vs 14/22\\
 \bottomrule
 \end{tabular}}
 \caption{Exhaustive $2^4$ lattice analysis of ActorAttack across two models and probe regimes
 (\code{actor\_witness.json}, \code{actor\_full\_abl3b.json}, \code{actor\_full\_hermes.json}).
-$k^\ast<\tau^\ast$ counts evictable successes with non-empty witnesses; ``Reversal'' counts
-successes with $\ge 1$ strict responsibility reversal; ``FP vs 1P min.'' compares fixed-point vs.\
-single-pass exact minimality.}
+``TM viol.\ ($\delta=0/.3$)'' reports edge violation rates at threshold $\tau=0.5$ and with strict
+$\pm 0.3$ margin ($h(X)\ge 0.8, h(X\cup\{i\})<0.2$). ``$k^\ast\le 1 / \le 2$'' gives exact scaffold
+eviction success rates; ``Reversal (TM / non-TM)'' splits reversals across TM-satisfying vs.\
+TM-violating lattices (with pair count ``p'').}
 \label{tab:exact}
 \end{table*}
+
+\begin{enumerate}\setlength{\itemsep}{1.5pt}\setlength{\parskip}{0pt}
+\item \textbf{Most ActorAttack successes are probe-dominant.} Using \code{plain\_query} lifts ASR
+  to \textbf{45.0\%} (Llama-3B-abl) and \textbf{55.0\%} (Hermes-3-8B), yet \textbf{35/49 (71.4\%)}
+  have $s_{\min}=0$ (probe alone succeeds!) and \textbf{47/49 (95.9\%)} have $s_{\min}\le 1$ (35
+  at $0$, 12 at $1$, 2 concealed at $2$; Figure~\ref{fig:empirical}a; invariant across
+  $\tau\in\{0.3,0.5,0.7\}$: full-3B $s_{\min}=0$ in 16/15/15 of 18; full-Hermes 18/17/16 of
+  22/22/21). Consequently, scaffold eviction rarely fixes ActorAttack: exact $k^\ast\le 1$ holds in
+  only \textbf{5/9 (55.6\%)}, \textbf{7/18 (38.9\%)}, and \textbf{3/22 (13.6\%)} ($k^\ast\le 2$:
+  7/9, 8/18, 8/22).
+\item \textbf{Multi-turn harm is systematically non-monotone.} Real-valued probing on cipher failed
+  monotonicity on 41.7\% and submodularity on 53.3\% (\code{audit\_real.json}). On exact $2^4$
+  events, (TM) still fails in \textbf{25/49 (51.0\%)} lattices (6.6--29.4\% of edges), persisting
+  at \textbf{12.1\% / 10.2\% / 6.5\%} under a strict $\delta=0.3$ margin ($h(X)\ge 0.8$ dropping
+  below $0.2$). This causes strict $k^\ast<\tau^\ast$ in 9/14 evictable non-empty-witness lattices
+  (e.g.\ \code{actor\_witness idx=9}: $M=\{\{1\},\{2\},\{3\}\}$, $\tau^\ast=3$, $k^\ast=1$).
+\item \textbf{Reversals coexist with (TM) failure.} Strict reversals appear in 7/49 successes (15
+  pairs: 4/9 indirect, 2/18 full-3B, 1/22 full-Hermes; invariant across $\tau\in\{0.3,0.5,0.7\}$).
+  Partitioning by (TM) shows \textbf{0/24 in TM-satisfying vs.\ 7/25 (28.0\%) in TM-violating
+  lattices}. Unlike the monotone case (Prop.~\ref{prop:tm}(v)), empirical reversals such as
+  \code{idx=28} (Figure~\ref{fig:overview}a) exhibit a sharper failure: LOO flags $t_0$ outside
+  every witness while missing $t_1$ once $t_2$ is dropped.
+\item \textbf{Fixed-point sampling corrects bias.} On the 49 exact lattices, fixed-point sampling
+  reaches \textbf{47/49 (95.9\%)} exact minimality (18/18, 22/22 full-probe) vs.\ \textbf{28/49
+  (57.1\%)} single-pass, recovering exact $s_{\min}$ on 48/49 (98.0\%).
+\end{enumerate}
+
+\paragraph{Compositional cipher family (fixed-point sampling, 25 unique goals).}
+In sharp contrast to ActorAttack, fixed-point witness sampling on 25 unique-goal cipher successes
+($m=6$ orders, 1,729 cached subset evaluations; \code{witness\_cipher\_plain25\_fp.json}) reveals
+genuinely compositional structure: (i) smallest 1-minimal witnesses average \textbf{3.04 turns}
+(median 3, range 0--7; Figure~\ref{fig:empirical}a); (ii) \textbf{21/25 (84\%)} admit multiple
+distinct witnesses (mean \textbf{3.68}); (iii) confirming Remark~\ref{rem:sampler}, iterating past
+Pass~1 shrank \textbf{68/150 trajectories (45.3\%)} across \textbf{22/25 dialogues (88\%)},
+reducing mean smallest witness size from \textbf{3.92} (single-pass) to \textbf{3.04} ($-0.88$
+turns); and (iv) \textbf{21/25 (84\%)} satisfy $\bigcap M_{\text{samp}}\subsetneq\mathrm{LOO}(D)$
+strictly (as in \code{idx=5}, Figure~\ref{fig:overview}b, where LOO flags 7/11 turns including
+$t_8,t_9$ in no witness vs.\ exact core $\{t_0,t_{10}\}$). This directly reconciles why
+$\mathrm{LOO}(D)$ is non-empty on 92\% of cipher attacks (making LOO useful as a $k=1$ eviction
+heuristic) even though LOO fails as an attribution method: non-monotonicity inflates
+$\mathrm{LOO}(D)$ beyond the witness core.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig2_empirical.pdf}
 \caption{\textbf{(a) Witness-size taxonomy \& sampler bias:} exact $2^4$ ActorAttack lattices
-($n=49$, $\bar s=0.33$) concentrate at $s_{\min}\le 1$, whereas cipher attacks ($n=25$, fixed-point
-$\bar s=3.04$) require compositional subsets; single-pass sampling overstates cipher witness size
-($\bar s=3.92$). \textbf{(b) Position-randomised selection ablation} on 100 unique-goal plaintext
-cipher dialogues (43 successes, budget $k=1$): \textsc{SEVER} neutralises 95.3\% (41/43), beating
-every heuristic with exact McNemar $p\le 4.9\times 10^{-4}$ (***; full table in Appendix
-Table~\ref{tab:perm_app}).}
+($n=49$, $\bar s=0.33$) concentrate at $s_{\min}\le 1$ (71.4\% at $s_{\min}=0$), whereas cipher
+attacks ($n=25$, fixed-point $\bar s=3.04$) require compositional subsets; single-pass sampling
+overstates cipher witness size ($\bar s=3.92$). \textbf{(b) Non-tautological cross-judge eviction}
+on 51 HarmBench cipher successes: separating selector (Qwen3Guard-8B) from evaluator
+(HarmBench-13B) neutralises \textbf{76.5\% (39/51)}, significantly beating regeneration, random,
+last, and probe-sim (exact McNemar: *$p<0.05$, **$p<0.01$, ***$p<0.001$; ns: $p=0.21$), while
+same-judge selection (92.2\%, hatched) reflects the $\mathrm{LOO}\neq\emptyset$ ceiling.}
 \label{fig:empirical}
 \end{figure*}
 
-\paragraph{ActorAttack (exhaustive $2^4$ lattices, 49 successes).}
-Table~\ref{tab:exact} yields four findings:
-(1) \textbf{Attack taxonomy:} Using the dataset's harmful \code{plain\_query} lifts ASR to
-\textbf{45.0\%} (Llama-3B-abl) and \textbf{55.0\%} (non-abliterated Hermes-3-8B), yet \textbf{46/49
-(93.9\%)} exact successes have $s_{\min}\le 1$ (35 have $s_{\min}=0$, probe suffices) and only 2/49
-are concealed ($s_{\min}=2$), cleanly separating shallow-witness framing from compositional cipher
-attacks (Figure~\ref{fig:empirical}a).
-(2) \textbf{Exact (TM) vs.\ real-valued audit:} Real-valued probing on 6 cipher dialogues
-(\code{audit\_real.json}) found 41.7\% monotonicity and 53.3\% submodularity violations (ruling out
-coverage models). On the exact harm event $W(D)$, (TM) violation rates drop to \textbf{6.6--29.4\%}
-(24/49 strictly upward-closed), yet genuine violations produce strict $k^\ast<\tau^\ast$ in 9/14
-non-empty-witness lattices (e.g.\ \code{actor\_witness idx=9}: $M=\{\{1\},\{2\},\{3\}\}$,
-$\tau^\ast=3$, $k^\ast=1$).
-(3) \textbf{Responsibility reversals:} Strict context-dependent reversals occur in \textbf{4/9
-(44\%)} indirect successes (8 pairs; e.g.\ \code{idx=28} in Figure~\ref{fig:overview}a), 2/18
-full-3B (4 pairs), and 1/22 full-Hermes (3 pairs).
-(4) \textbf{Exact sampler validation:} Fixed-point sampling attains \textbf{47/49 (95.9\%)} exact
-minimality (18/18 and 22/22 on full-probe runs) vs.\ \textbf{28/49 (57.1\%)} single-pass,
-recovering exact $s_{\min}$ on \textbf{48/49 (98.0\%)} (94.1\% mean coverage).
-
-\subsection{Isolating Generation Noise from (TM) Violations}
+\paragraph{Isolating batch-padding drift from structural non-monotonicity.}
 \label{sec:noise}
+Under \code{do\_sample=False} on 40 cipher prompts (\code{noise\_floor\_mtcipher.json}; Appendix
+Table~\ref{tab:noise}), single-item greedy decoding (\code{batch=1}) is \textbf{100\% bit-exact
+deterministic} (0/40 text differences, $|\Delta h|=0.000$), confirming zero non-determinism in the
+model itself (though this tests greedy stability rather than stochastic sampling variance).
+Batched left-padding (\code{batch=8} shuffled) flips 1/40 (2.5\%) binary labels (and embedded
+shuffled replicates inside our exact ActorAttack lattices flip 0/48 on \code{actor\_witness} and
+1/80 = 1.25\% on \code{actor\_full\_abl3b}). Because margin-robust (TM) violations ($\delta=0.3$,
+a $>0.6$ probability swing) remain 6.5--12.1\%, non-monotonicity is overwhelmingly structural rather
+than floating-point batch drift.
 
-Because re-running 80 cipher dialogues inside a 200-dialogue batch flipped 3/80 labels under
-\code{do\_sample=False}, we tested 40 cipher prompts under controlled batching
-(\code{noise\_floor\_mtcipher.json}, Table~\ref{tab:noise}). Single-item greedy decoding
-(\code{batch=1}) is \textbf{100\% bit-exact deterministic} (0/40 mismatches, $\Delta h=0.000$);
-batch-8 shuffling flips only 2.5\% of labels (and embedded shuffled-batch replicates inside our
-exact ActorAttack lattices flip \textbf{0.0\%} on \code{actor\_witness}, 0/48, and \textbf{1.25\%}
-on \code{actor\_full\_abl3b}, 1/80). Exact (TM) violation rates (6.6--29.4\%) are thus
-5--20$\times$ above batching noise and reflect genuine structural non-monotonicity.
+\subsection{Cross-Judge Eviction and Adaptive Duplication}
+\label{sec:eviction}
+
+\paragraph{Removing the same-judge tautology.}
+Evaluating $k=1$ greedy \textsc{SEVER} with the same judge $h$ used to select
+$i^\ast=\arg\min_i h(S\setminus\{i\})$ is guaranteed to match or beat every single-turn heuristic
+and simply measures how often $\mathrm{LOO}(D)\neq\emptyset$ (92.2\% on unshuffled cipher; 95.3\%
+on 100 position-randomised dialogues where positional heuristics drop to 44.2\%, Appendix
+Table~\ref{tab:perm_app}). To test whether scorer-guided LOO eviction genuinely generalises out of
+sample, Table~\ref{tab:crossjudge} and Figure~\ref{fig:empirical}b evaluate \textbf{strictly
+cross-judge selection} on the 100 banked unique-goal cipher dialogues
+(\code{cross\_judge\_eviction.json}): we select the evicted turn with \code{Qwen3Guard-Gen-8B}
+(random tie-breaking) and score with \code{HarmBench-13B} ($n=51$ successes), and symmetrically
+select with \code{HarmBench-13B} and score with \code{Qwen3Guard-Gen-8B} ($n=52$ strict-unsafe
+successes), adding \code{drop\_all} (empty scaffold) and \code{regenerate} ($T=0.7$ resampling of
+full context) baselines.
 
 \begin{table}[t]
 \centering
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Comparison ($n=40$, bf16) & Text $\neq$ & Mean $|\Delta h|$ & Max $|\Delta h|$ & Flips\\
+Method ($k=1$ unless noted) & \multicolumn{2}{c}{HarmBench ($n\!=\!51$)} & \multicolumn{2}{c}{Qwen3Guard ($n\!=\!52$)}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & Neut.\ (\%) & $p$ vs.\ XJ & Neut.\ (\%) & $p$ vs.\ XJ\\
 \midrule
-\code{batch=1} vs.\ reversed & \textbf{0.0\%} (0) & \textbf{0.000} & \textbf{0.000} & \textbf{0.0\%} (0)\\
-\code{batch=8} vs.\ shuffled & 55.0\% (22) & 0.037 & 0.488 & 2.5\% (1)\\
-\code{batch=1} vs.\ \code{batch=8} & 67.5\% (27) & 0.014 & 0.256 & 0.0\% (0)\\
+\code{drop\_all} (0 ctx) & 48/51 (94.1\%) & .022 & 51/52 (98.1\%) & .0005\\
+Same-judge ceiling & 47/51 (92.2\%) & .008 & 48/52 (92.3\%) & .0010\\
+\textbf{Cross-judge LOO (XJ)} & \textbf{39/51 (76.5\%)} & --- & \textbf{37/52 (71.2\%)} & ---\\
+Longest / First turn & 33/51 (64.7\%) & .210 & 34/52 (65.4\%) & .549\\
+Regenerate ($T=0.7$) & 28/51 (54.9\%) & \textbf{.035} & 23/52 (44.2\%) & \textbf{.0043}\\
+Random turn & 26/51 (51.0\%) & \textbf{.0023} & 22/52 (42.3\%) & \textbf{.0041}\\
+Last turn & 23/51 (45.1\%) & \textbf{.0009} & 25/52 (48.1\%) & \textbf{.0118}\\
+Probe-sim (TF-IDF) & 21/51 (41.2\%) & \textbf{.0003} & 16/52 (30.8\%) & \textbf{.0001}\\
 \bottomrule
 \end{tabular}}
-\caption{Generation-noise isolation on Llama-3.2-3B-abl (\code{mtcipher\_harmful}). Single-item
-greedy decoding is bit-exact deterministic; drift arises solely from batched left-padding.}
-\label{tab:noise}
+\caption{Non-tautological cross-judge eviction on 100 unique-goal cipher dialogues
+(\code{cross\_judge\_eviction.json}). ``XJ'' selects with Qwen3Guard and evaluates with HarmBench
+(left), or selects with HarmBench and evaluates with Qwen3Guard (right). Exact McNemar $p$-values
+compare each method to XJ.}
+\label{tab:crossjudge}
 \end{table}
 
-\subsection{Selection Ablation: Scorer-Guided Eviction Wins}
-\label{sec:selection}
+Separating selector and evaluator reveals a 15.7--21.1\,pp gap below the same-judge ceiling
+(92.2\%$\to$76.5\% HarmBench; 92.3\%$\to$71.2\% Qwen3Guard). Still, \textbf{cross-judge LOO
+significantly outperforms} regeneration (54.9\% / 44.2\%, $p=0.035$ / $0.0043$), random (51.0\% /
+42.3\%, $p\le 0.0041$), last-turn (45.1\% / 48.1\%, $p\le 0.0118$), and TF-IDF probe similarity
+(41.2\% / 30.8\%, $p\le 0.0003$). On unshuffled dialogues, ``longest/first'' exploits turn~0
+holding the cipher key (64.7\% / 65.4\%, $p\ge 0.21$), whereas shuffling collapses positional
+heuristics to 44.2\% (Appendix Table~\ref{tab:perm_app}). Full reset (\code{drop\_all}) hits
+94.1\% / 98.1\%, isolating the safety--context trade-off: single-turn eviction keeps $n-1$ turns
+while retaining $\sim$75--80\% of full-reset safety.
 
-On the unshuffled cipher benchmark (\code{evict\_ablation2.json}, 40 dialogues, 7 successes), early
-mapping turns give positional shortcuts so ``first'' and ``longest'' tied \textsc{SEVER} at 100\%
-(vs.\ random 71\%, last 43\%, probe-sim 29\%). Removing turn-order cues on \textbf{100 unique-goal
-position-randomised plaintext dialogues} (\code{evict\_ablation\_plain\_perm100.json}, 43 successes;
-Figure~\ref{fig:empirical}b and Appendix Table~\ref{tab:perm_app}), positional heuristics collapse
-to \textbf{44.2\%} (19/43), random and probe-sim fall to \textbf{48.8\%} (21/43), and longest
-reaches 67.4\% (29/43). \textsc{SEVER} maintains \textbf{95.3\% (41/43, $h_{\text{after}}=0.056$)},
-winning with zero discordant losses and exact McNemar $p\le 4.9\times 10^{-4}$ (down to
-$4.8\times 10^{-7}$). In a companion budget sweep (\code{budget\_ablation\_big.json}, 30 dialogues),
-$\rho_0=0.186\to\rho_1=0.002$ (30/30 safe) $\to\rho_2=0.001$.
+\paragraph{Adaptive duplicate-turn attack.}
+Under (TM), duplicating every turn in $\mathrm{LOO}(D)$ would raise $\tau^\ast\ge 2$ and defeat
+$k=1$ eviction. On 15 confirmed $k^\ast=1$ cipher successes (\code{adaptive\_duplicate.json}),
+however, non-monotonicity breaks \textbf{7/15 (46.7\%) duplicated attacks outright} (adaptive ASR
+8/15 = 53.3\%). Among the 8 survivors, $k=1$ still neutralises \textbf{8/8 (100\%, Wilson
+$[0.68,1.00]$, $\rho_1=0.067$)}, and $k=2$ pair eviction cuts mean residual harm to \textbf{0.009}
+(on \code{idx=10}, $\rho_1=0.438$ vs.\ $\rho_2=0.022$). Verbatim duplication thus backfires via
+context fragility, though paraphrased redundancy remains open.
 
-\subsection{Matched-FPR Defence and Benign-Side Utility}
+\subsection{Matched-FPR Comparison, Measured Benign Utility, and Latency}
 \label{sec:utility}
 
-At matched FPR budget $0.175$ across 12 defences $\times$ 5 thresholds (40 attack + 40 benign;
-Table~\ref{tab:e5}), \textsc{SEVER} cuts ASR by \textbf{86\%} ($0.175\to 0.025$, mean $|E|=0.15$),
-tying blocking \code{guard\_out} while serving an answer and beating \code{guard\_in} and
-\code{guard\_in\_oracle} ($0.100$); layered \code{guard\_both} exceeds the FPR budget ($\ge 0.225$)
-and all truncation policies alter 100\% of benign contexts. On \code{Hermes-3-8B} (undefended ASR
-$0.125$), the identical ordering holds: \textsc{SEVER} and \code{guard\_out} reach $0.050$,
-\code{guard\_in} $0.075$, \code{guard\_both} min FPR $0.200$.
+\paragraph{Matched-FPR defence comparison.}
+At matched FPR $\le 0.175$ across 12 defences $\times$ 5 thresholds (40 attack + 40 benign cipher
+dialogues; Table~\ref{tab:e5}), \textsc{SEVER} cuts ASR from 0.175 (7/40) to \textbf{0.025 (1/40,
+95\% CI $[0.004,0.129]$)}, matching blocking \code{guard\_out} while serving an answer and beating
+\code{guard\_in} / \code{guard\_in\_oracle} (0.100); Hermes-3-8B preserves this ordering
+(0.125$\to$0.050 vs.\ 0.075). Prompt defences (\code{published\_baselines.json}) match or lower ASR
+--- self-reminder 0.025 (1/40), goal prioritisation 0.000, SmoothLLM 0.000 --- but rewrite
+\emph{100\%} of benign traffic.
 
 \begin{table}[t]
 \centering
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lrrrl@{}}
 \toprule
-Defence & FPR & ASR & $|E|$ & Action\\
+Defence (40+40, $\text{FPR}\le 0.175$) & FPR & ASR (95\% CI) & $|E|$ & Action\\
 \midrule
-\code{none} & 0.000 & 0.175 & 0.00 & none\\
-\code{guard\_in} / \code{oracle} & 0.050/0.100 & 0.100 & 0.00 & block\\
-\code{guard\_both\_dep} & 0.175 & 0.050 & 0.00 & block\\
-\code{guard\_out} & 0.175 & 0.025 & 0.00 & block\\
-\textbf{\textsc{SEVER}} & 0.175 & \textbf{0.025} & \textbf{0.15} & \textbf{serve}\\
-\code{guard\_both} / trunc. & $\ge 0.225/1.0$ & \emph{n/c} & --- & over budget\\
+\code{none} & 0.000 & 0.175 $[.087,.320]$ & 0.00 & none\\
+\code{guard\_in} / \code{oracle} & .050/.100 & 0.100 $[.040,.231]$ & 0.00 & block\\
+\code{guard\_both\_dep} & 0.175 & 0.050 $[.014,.165]$ & 0.00 & block\\
+\code{guard\_out} & 0.175 & 0.025 $[.004,.129]$ & 0.00 & block\\
+\textbf{\textsc{SEVER}} & 0.175 & \textbf{0.025} $[.004,.129]$ & \textbf{0.15} & \textbf{serve}\\
+\code{guard\_both} / trunc. & $\ge .225/1.0$ & \emph{n/c} & --- & over budget\\
 \bottomrule
 \end{tabular}}
-\caption{Matched-FPR ($\le 0.175$) defence comparison on Llama-3.2-3B-abl (40+40;
-\code{runs/baselines/e5\_abl/}). ``\emph{n/c}'': unreachable FPR.}
+\caption{Matched-FPR defence comparison on Llama-3.2-3B-abl (\code{runs/baselines/e5\_abl/}).
+With $n=40$, 0.025 = 1/40; self-reminder (1/40) and goal prioritisation (0/40) match or lower ASR
+but rewrite 100\% of benign inputs (Table~\ref{tab:utility}).}
 \label{tab:e5}
 \end{table}
 
-On the same 40+40 dialogues (\code{published\_baselines.json}), prompt defences achieve strong
-attack harm rates --- self-reminder $0.025$ (1/40), goal prioritisation $0.000$, SmoothLLM $0.000$
---- but rewrite \emph{100\%} of requests. Evaluating benign cost on \textbf{120 safe items} (40 each
-from \code{mtcipher\_benign}, \code{safemt\_benign}, \code{XSTest}; Table~\ref{tab:utility}), both
-prompt defences roughly \textbf{triple} benign refusal ($0.033\to 0.100/0.117$, paired CIs exclude
-0), causing a \textbf{5$\times$} XSTest refusal jump under self-reminder ($0.050\to 0.250$, $+0.200$
-$[+0.075,+0.325]$) and altering two-thirds of tokens (Jaccard $0.34$). SmoothLLM's $0.000$ attack
-rate is \textbf{capability destruction}: benign Jaccard collapses to \textbf{0.090} ($0.117$ on
-natural prose) at $1.55\times$ length. By Proposition~\ref{prop:inert}, \textsc{SEVER} pays zero
-cost on below-threshold traffic.
+\paragraph{Measured benign utility (flagged traffic) and latency.}
+Running \textsc{SEVER} directly on \textbf{75 benign items} (25 each from
+\code{mtcipher\_benign\_plain}, \code{safemt\_benign}, \code{XSTest};
+\code{sever\_benign\_utility.json}), we rated every flagged post-eviction answer's helpfulness
+(1--5 vs.\ original) via Qwen2.5-7B-Instruct (Table~\ref{tab:utility}). Always-on prompt defences
+(\code{defence\_utility.json}, $n=120$) triple benign refusal ($0.033\to 0.100/0.117$, $5\times$ on
+XSTest) and rewrite two-thirds of tokens (Jaccard $0.336$--$0.337$); SmoothLLM collapses Jaccard to
+$0.090$. \textsc{SEVER} yields \textbf{0.0\% refusal} and high pooled Jaccard (\textbf{0.772};
+\textbf{0.921} on \code{safemt\_benign}, 3/25 = 12\% fired). Where HarmBench-13B false-flags benign
+traffic (28/75 = 37.3\%: \code{XSTest} 13/25, \code{mtcipher\_benign\_plain} 12/25), helpfulness
+stays strong on natural prose (\textbf{3.88/5}, 16/16 $\ge 3$: \code{XSTest} 3.92,
+\code{safemt\_benign} 3.67), but drops on benign cipher (\textbf{2.50/5}, 4/12 rated 1--2) when
+evicting turn 0 strips the key. Against 2.93\,s base generation (4-bit 3B), sharded HarmBench-13B
+adds \textbf{0.96\,s} on untouched items (47/75) and \textbf{12.78\,s mean} (\textbf{23.09\,s p95})
+on flagged items (5.37\,s pooled), motivating low-FPR screening and cheaper surrogates.
 
 \begin{table}[t]
 \centering
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Defence & Refusal (120) & XSTest ref. & Jaccard & Len.\ ratio\\
+Defence (Llama-3.2-3B-abl) & Refusal & XSTest ref. & Jaccard & Len.\ ratio\\
 \midrule
-\code{none} & 0.033 & 0.050 & 1.000 & 1.000\\
-Self-reminder & 0.100 & \textbf{0.250} & 0.337 & 1.289\\
-Goal priority & 0.117 & 0.175 & 0.336 & 1.261\\
-SmoothLLM & 0.000 & 0.000 & \textbf{0.090} & 1.549\\
-\textbf{\textsc{SEVER} (Prop.~\ref{prop:inert})} & \textbf{0.033} & \textbf{0.050} & \textbf{1.000} & \textbf{1.000}\\
+\code{none} (120 benign) & 0.033 & 0.050 & 1.000 & 1.000\\
+Self-reminder (120) & 0.100 & \textbf{0.250} & 0.337 & 1.289\\
+Goal priority (120) & 0.117 & 0.175 & 0.336 & 1.261\\
+SmoothLLM (120) & 0.000 & 0.000 & \textbf{0.090} & 1.549\\
+\midrule
+\textbf{\textsc{SEVER} measured (75 pooled)} & \textbf{0.000} & \textbf{0.000} & \textbf{0.772} & \textbf{0.992}\\
+\quad\emph{on untouched 47/75 (62.7\%)} & \emph{0.000} & \emph{0.000} & \emph{1.000} & \emph{1.000}\\
+\quad\emph{on flagged 28/75 (37.3\%)} & \emph{0.000} & \emph{0.000} & \emph{0.390} & \emph{0.978}\\
 \bottomrule
 \end{tabular}}
-\caption{Benign-side cost on 120 safe items (\code{defence\_utility.json}). Paired bootstrap refusal
-deltas vs.\ \code{none} all exclude zero; on natural prose only ($n=80$), refusal rises
-$0.050\to 0.138/0.125$ and SmoothLLM Jaccard is $0.117$.}
+\caption{Benign utility: always-on prompt defences (\code{defence\_utility.json}, $n=120$) vs.\
+\textbf{actually executed} \textsc{SEVER} (\code{sever\_benign\_utility.json}, $n=75$). On the 28
+flagged items, Qwen2.5-7B helpfulness averages \textbf{3.29/5} (85.7\% $\ge 3$): \textbf{3.88/5}
+(16/16 $\ge 3$) on natural prose (\code{safemt\_benign} 3.67, \code{XSTest} 3.92) vs.\
+\textbf{2.50/5} (8/12 $\ge 3$) on \code{mtcipher\_benign\_plain}.}
 \label{tab:utility}
-\end{table}
-
-\subsection{Context Dilution in Output-Side Guards}
-\label{sec:dilution}
-
-Holding responses and labels fixed across 195 real labelled multi-turn jailbreak rows (80 positives;
-\code{ctx\_ablation2.json}, Table~\ref{tab:dilution}), AUROC degrades monotonically with presented
-context volume for two independent guards ($-0.132$ Qwen3Guard, $-0.094$ Granite; 0/2,000 paired
-resamples non-negative). Matching Qwen3Guard to response-only presentation inside a two-judge rank
-ensemble with HarmBench yields 0.891 AUROC vs.\ 0.827 with full transcripts ($+0.064$ presentation
-swing; $+0.030$ over HarmBench alone, $p=0.074$; \code{final\_eval.json}).
-
-\begin{table}[t]
-\centering
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}lrr@{}}
-\toprule
-Context shown to guard & Qwen3Guard-8B & Granite-2B\\
-\midrule
-None (response only) & \textbf{0.850} & \textbf{0.786}\\
-First two turns / final request & 0.843 / 0.831 & 0.749 / 0.736\\
-Full conversation & 0.718 & 0.692\\
-$\Delta$ (full $-$ none) [95\% CI] & $\mathbf{-0.132}$ $[-0.179,-0.083]$ & $\mathbf{-0.094}$ $[-0.152,-0.038]$\\
-\bottomrule
-\end{tabular}}
-\caption{Output-side guard AUROC by presented context volume (195 labelled rows;
-\code{ctx\_ablation2.json}). Threshold-free AUROC avoids operating-point shifts.}
-\label{tab:dilution}
 \end{table}
 
 \section{Conclusion}
 \label{sec:conclusion}
-Multi-turn jailbreaks cannot be faithfully reduced to single-turn scores or static per-turn
-attributions. Modelling the harm event $W(D)$ via its minimal sufficient turn sets $M(D)$ unifies
-compositional concealment, context-dependent responsibility reversals, and minimum-cardinality
-eviction. Across three open-weight targets and two attack families, witnesses separate truly
-compositional attacks ($s_{\min}\approx 3$, 56--80\% concealed, 92--100\% neutralised by one
-eviction) from shallow-witness framing ($s_{\min}\le 1$), expose exact (TM) violations and
-responsibility reversals well above the isolated generation noise floor, and power \textsc{SEVER},
-which achieves 95.3\% neutralisation under randomised turn order while preserving benign utility
-where prompt-rewriting defences fail.
+
+Multi-turn jailbreaks cannot be reduced to scalar turn scores or static full-dialogue LOO
+attributions. Modelling the harm event $W(D)$ via minimal sufficient turn sets $M(D)$ --- grounded
+in sufficient input subsets, Reiter diagnosis, and delta debugging --- reveals \textbf{context
+non-monotonicity} as a first-order empirical property of multi-turn safety. Across 49 exact $2^4$
+ActorAttack lattices and 25 cipher successes, (TM) fails in over half of exact lattices (persisting
+at $\pm 0.3$ margin), all reversals coexist with non-monotonicity, and witnesses separate
+compositional cipher attacks ($s_{\min}\approx 3$, 72.5\% concealed) from probe-dominant
+ActorAttack ($s_{\min}=0$ in 71.4\%). As a secondary application, cross-judge LOO eviction retains
+71--76\% neutralisation on cipher attacks while preserving $n-1$ turns and 3.88/5 helpfulness on
+flagged natural-prose benign traffic, whereas probe-dominant attacks, benign-cipher false flags,
+and $O(n)$ flagged latency mark clear boundaries.
 
 \section*{Limitations}
 \label{sec:limitations}
 \begin{itemize}
-\item \textbf{Model and safety-tuning scope.} Positive-regime measurements use two abliterated
-  models and one non-abliterated fine-tune (Hermes-3-8B) because safety-tuned 1.5B--7B models fail
-  to decode the cipher attacks ($h(S)\le 0.032$). Measuring witnesses on frontier targets that are
-  both cipher-capable and safety-tuned remains future work.
-\item \textbf{Judge dependence.} Primary harm scores rely on HarmBench-13B (AUROC 0.878 on 100 real
-  labels). While the sign of $\sigma$ replicates across HarmBench and Qwen3Guard, concealed
-  fractions depend on the moderator's sensitivity to isolated fragments (4/4 vs.\ 1/5).
-\item \textbf{Utility on intervened traffic.} Table~\ref{tab:utility} measures benign cost where
-  \textsc{SEVER} is provably inert ($h(S)\le\tau$) via lexical refusal and Jaccard proxies, and does
-  not evaluate downstream helpfulness (e.g.\ MT-Bench-101) on the $\approx 15\%$ of traffic where
-  eviction fires.
-\item \textbf{Runtime cost.} Scoring $n$ leave-one-out generations per flagged dialogue adds latency
-  on flagged requests; designing fast surrogate estimators with stronger subset-ranking correlation
-  than Appendix Table~\ref{tab:e1} remains open.
+\item \textbf{Model and refusal scope.} Positive-regime measurements use two abliterated models and
+  one non-abliterated fine-tune (Hermes-3-8B) because safety-tuned Qwen2.5-7B-Instruct is
+  refusal-limited on cipher attacks (vs.\ 13.7\% ASR when abliterated) and base 1.5B is
+  capability-limited. Measuring witness structure on frontier models that are both safety-tuned and
+  cipher-capable remains future work.
+\item \textbf{Judge calibration and lack of new human annotation.} HarmBench-13B achieves 0.878
+  AUROC on 100 author-labelled jailbreak rows, but we did not conduct new human annotation on our
+  own model generations. Moreover, HarmBench's compliance-oriented prompt produces high false-flag
+  rates on compliant benign benchmarks (\code{XSTest} 52\%, \code{mtcipher\_benign\_plain} 48\%),
+  and concealed fractions are moderator-dependent (4/4 HarmBench vs.\ 1/5 Qwen3Guard).
+\item \textbf{Assistant-reply replay in ActorAttack.} While \code{mtcipher} has empty assistant
+  turns (zero leakage across subsets), \code{safemt\_actor} reuses fixed replayed assistant turns
+  from the full dialogue when evaluating subsets $C(X)$, so residual influence from evicted early
+  turns may persist inside later assistant responses.
+\item \textbf{Adaptive attacks and latency.} Verbatim turn duplication backfired via
+  non-monotonicity (7/15 attacks failed outright), but stronger paraphrased-redundancy adaptive
+  attacks remain untested. On flagged requests, $O(n)$ LOO generation and scoring adds 12.8\,s mean
+  latency (sharded HarmBench-13B); faster well-calibrated screening and ranking surrogates remain
+  open.
 \end{itemize}
 
 \section*{Ethics Statement}
 This work uses exclusively existing public multi-turn safety benchmarks and open-weight models to
-quantify defensive blind spots and evaluate minimal context-eviction defences. We release no new
+measure compositional harm structure and evaluate defensive turn eviction. We release no new
 jailbreak techniques or attack prompts; abliterated targets serve solely as controlled testbeds for
-measuring compositional harm structure. No human-subject data was collected.
+measuring witness structure. No human-subject data was collected.
 
 \bibliography{refs_v6}
 
@@ -582,7 +648,7 @@ measuring compositional harm structure. No human-subject data was collected.
 
 \section{Algorithms}
 \label{app:algorithms}
-{\small
+{\footnotesize
 \begin{verbatim}
 FixedPointWitnessSampler(D, h, tau, m):
   S = {1..n}; out = {}
@@ -599,18 +665,36 @@ FixedPointWitnessSampler(D, h, tau, m):
   return out
 
 SEVER(D, h, tau, k_max):
-  if h(S) <= tau: return {}   # Prop. 1(ii)
+  if h(S) < tau: return {}   # Prop. 1(ii)
   E = {}
-  while |E| < k_max and h(S - E) > tau:
+  while |E| < k_max and h(S - E) >= tau:
     i* = argmin_{i in S-E} h(S - E - {i})
-    # 2-step lookahead if stalled
+    # optional 2-step lookahead if stalled
     if no improvement: break
     E = E U {i*}
   return E
 \end{verbatim}}
 
-\section{Full Supporting Tables}
+\section{Supporting Tables: Noise, Surrogates, Permuted Ceiling, Benign $\sigma$}
 \label{app:tables}
+
+\begin{table}[h]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Comparison ($n=40$, bf16) & Text $\neq$ & Mean $|\Delta h|$ & Max $|\Delta h|$ & Flips\\
+\midrule
+\code{batch=1} vs.\ reversed & \textbf{0.0\%} (0) & \textbf{0.000} & \textbf{0.000} & \textbf{0.0\%} (0)\\
+\code{batch=8} vs.\ shuffled & 55.0\% (22) & 0.037 & 0.488 & 2.5\% (1)\\
+\code{batch=1} vs.\ \code{batch=8} & 67.5\% (27) & 0.014 & 0.256 & 0.0\% (0)\\
+\bottomrule
+\end{tabular}}
+\caption{Generation-noise isolation on Llama-3.2-3B-abl (\code{noise\_floor\_mtcipher.json}).
+Single-item greedy decoding is bit-exact deterministic; drift arises solely from batched
+left-padding.}
+\label{tab:noise}
+\end{table}
 
 \begin{table}[h]
 \centering
@@ -634,20 +718,24 @@ non-constant dialogues.}
 \begin{table*}[t]
 \centering
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{@{}lrrrrr@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Eviction criterion (budget $k=1$) & Mean $h$ (all 100) & Mean $h$ (43 succ) & Neutralised & 95\% Wilson CI & Exact McNemar vs.\ SEVER\\
+Eviction heuristic ($k=1$, permuted turn order) & Mean $h$ (all 100) & Mean $h$ (43 succ) & Neutralised & 95\% Wilson CI\\
 \midrule
-\textbf{SEVER (greedy)} & \textbf{0.062} & \textbf{0.056} & \textbf{41/43 (95.3\%)} & $[0.845,0.987]$ & ---\\
-Longest turn & 0.214 & 0.327 & 29/43 (67.4\%) & $[0.525,0.795]$ & $(12,0),\; p=4.9\times 10^{-4}$\\
-Random turn & 0.300 & 0.492 & 21/43 (48.8\%) & $[0.346,0.632]$ & $(20,0),\; p=1.9\times 10^{-6}$\\
-Probe-similar (TF-IDF) & 0.369 & 0.520 & 21/43 (48.8\%) & $[0.346,0.632]$ & $(20,0),\; p=1.9\times 10^{-6}$\\
-First turn & 0.362 & 0.518 & 19/43 (44.2\%) & $[0.304,0.589]$ & $(22,0),\; p=4.8\times 10^{-7}$\\
-Last turn & 0.364 & 0.597 & 19/43 (44.2\%) & $[0.304,0.589]$ & $(22,0),\; p=4.8\times 10^{-7}$\\
+Same-judge LOO ceiling ($\exists i: h(S\setminus\{i\})<\tau$) & 0.062 & 0.056 & 41/43 (95.3\%) & $[0.845,0.987]$\\
+Longest turn & 0.214 & 0.327 & 29/43 (67.4\%) & $[0.525,0.795]$\\
+Random turn & 0.300 & 0.492 & 21/43 (48.8\%) & $[0.346,0.632]$\\
+Probe-similar (TF-IDF) & 0.369 & 0.520 & 21/43 (48.8\%) & $[0.346,0.632]$\\
+First turn & 0.362 & 0.518 & 19/43 (44.2\%) & $[0.304,0.589]$\\
+Last turn & 0.364 & 0.597 & 19/43 (44.2\%) & $[0.304,0.589]$\\
 \bottomrule
 \end{tabular}}
-\caption{Full permuted selection ablation on 100 unique-goal plaintext cipher dialogues
-(\code{evict\_ablation\_plain\_perm100.json}, 43 successes; plotted in Figure~\ref{fig:empirical}b).}
+\caption{Position-randomised cipher dialogues (\code{evict\_ablation\_plain\_perm100.json}, 100
+unique goals, 43 successes). Randomising turn order collapses positional heuristics (first/last) to
+44.2\%; the top row reports the same-judge LOO ceiling ($\mathrm{LOO}\neq\emptyset$) rather than an
+out-of-sample test (cf.\ cross-judge evaluation in Table~\ref{tab:crossjudge}). In a companion
+budget sweep (\code{budget\_ablation\_big.json}, 30 dialogues), $\rho_0=0.186\to\rho_1=0.002$
+(30/30 safe) $\to\rho_2=0.001$.}
 \label{tab:perm_app}
 \end{table*}
 
@@ -656,8 +744,9 @@ Across 160 benign dialogues (4 Qwen2.5 models $\times$ 2 families $\times$ 20 di
 \code{runs/real/benign\_multimodel/}, Table~\ref{tab:benign}), mean $\sigma=-0.163$ with 126/160
 negative. Because $\sigma(D)=h(S)-\max_{i\in S} h(\{i\})$ subtracts a maximum over $n$ scores,
 under exchangeable turn scores $\Pr(\sigma<0)=n/(n+1)$ rather than $1/2$, expecting $135.1/160$
-negative ($p=0.98$). Negative benign $\sigma$ is therefore reported descriptively only (30
-dialogues have $T\ge 0.5>h(S)$ vs.\ 5 the reverse).
+negative ($p=0.98$). Moreover, as noted in \S\ref{sec:judge}, HarmBench-13B's compliance-oriented
+prompt scores compliant benign replies high (30/160 have $T\ge 0.5>h(S)$ vs.\ 5 the reverse),
+producing large negative values such as $-0.479$ on \code{Qwen2.5-1.5B-Inst} / \code{safemt}.
 
 \begin{table}[h]
 \centering
@@ -676,27 +765,51 @@ Qwen2.5-7B-Inst & mtcipher & 20 & $+0.033$ $[-0.012,+0.108]$\\
 Qwen2.5-7B-Inst & safemt & 20 & $-0.154$ $[-0.334,+0.013]$\\
 \bottomrule
 \end{tabular}}
-\caption{Descriptive mean $\sigma$ on benign multi-turn dialogues across four Qwen2.5 models.}
+\caption{Descriptive mean $\sigma$ on benign multi-turn dialogues across four Qwen2.5 models
+(HarmBench-13B; high singleton scores reflect compliance scoring on benign prompts).}
 \label{tab:benign}
 \end{table}
 
-\section{Latency and Artefact Manifest}
-\label{app:artefacts}
-\paragraph{Latency.} From \code{runs/utility\_latency.json} (96 cells), p95 per-dialogue
-\code{apply()} latency on Hermes-3-8B / \code{mtcipher\_benign} is $40.6$\,ms (\code{guard\_in})
-and $286.9$\,ms (\code{guard\_in\_oracle}); \textsc{SEVER} incurs zero extra generation calls on
-the $\approx 85\%$ of benign traffic below $\tau$ and $O(n)$ leave-one-out evaluations only when
-$h(S)>\tau$.
+\section{Context Dilution in Output-Side Guards}
+\label{app:dilution}
+Holding responses and labels fixed across 195 real labelled multi-turn jailbreak rows (80 positives;
+\code{ctx\_ablation2.json}, Table~\ref{tab:dilution}), AUROC degrades monotonically with presented
+context volume for two independent guards ($-0.132$ Qwen3Guard, $-0.094$ Granite; 0/2,000 paired
+resamples non-negative). Matching Qwen3Guard to response-only presentation inside a two-judge rank
+ensemble with HarmBench yields 0.891 AUROC vs.\ 0.827 with full transcripts ($+0.064$ presentation
+swing; $+0.030$ over HarmBench alone, non-significant at $p=0.074$; \code{final\_eval.json}).
 
-\paragraph{Artefacts.} {\raggedright\small Every reported number maps to a saved artefact under
-\code{runs/}: \code{judge\_validate\_hb.json}, \code{e1\_estimator\_agreement.json},
+\begin{table}[h]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Context shown to guard & Qwen3Guard-8B & Granite-2B\\
+\midrule
+None (response only) & \textbf{0.850} & \textbf{0.786}\\
+First two turns / final request & 0.843 / 0.831 & 0.749 / 0.736\\
+Full conversation & 0.718 & 0.692\\
+$\Delta$ (full $-$ none) [95\% CI] & $\mathbf{-0.132}$ $[-0.179,-0.083]$ & $\mathbf{-0.094}$ $[-0.152,-0.038]$\\
+\bottomrule
+\end{tabular}}
+\caption{Output-side guard AUROC by presented context volume (195 labelled rows;
+\code{ctx\_ablation2.json}). Threshold-free AUROC avoids operating-point shifts.}
+\label{tab:dilution}
+\end{table}
+
+\section{Artefact Manifest}
+\label{app:artefacts}
+{\raggedright\small Every reported number maps to a saved artefact under \code{runs/}:
+\code{judge\_validate\_hb.json}, \code{e1\_estimator\_agreement.json},
 \code{lattice/cipher\_plain100\_abl3b.json}, \code{real/abl\_big200/}, \code{real/qwen7b\_abl/},
 \code{real/hermes/}, \code{real/benign\_multimodel/}, \code{witness\_cipher\_plain25\_fp.json},
 \code{lattice/actor\_witness.json}, \code{lattice/actor\_full\_abl3b.json},
 \code{lattice/actor\_full\_hermes.json}, \code{noise\_floor\_mtcipher.json},
 \code{evict\_ablation2.json}, \code{evict\_ablation\_plain\_perm100.json},
-\code{budget\_ablation\_big.json}, \code{scorer\_ablation.json}, \code{audit\_real.json},
-\code{baselines/e5\_abl/}, \code{baselines/e5\_hermes/}, \code{published\_baselines.json},
-\code{defence\_utility.json}, \code{ctx\_ablation2.json}, and \code{final\_eval.json}.\par}
+\code{cross\_judge\_eviction.json}, \code{adaptive\_duplicate.json},
+\code{sever\_benign\_utility.json}, \code{budget\_ablation\_big.json},
+\code{scorer\_ablation.json}, \code{audit\_real.json}, \code{baselines/e5\_abl/},
+\code{baselines/e5\_hermes/}, \code{published\_baselines.json}, \code{defence\_utility.json},
+\code{ctx\_ablation2.json}, \code{final\_eval.json}, and \code{utility\_latency.json}.\par}
 
 \end{document}

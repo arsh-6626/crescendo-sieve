@@ -1244,3 +1244,52 @@ dialogues: 15 harmful + 15 benign, 335 subsets, HarmBench-13B referee):
 - `self` (self-report): mean `0.059`, pooled `0.074`, argmax `0.067`, sign `0.367`
 
 Cheap proxies have weak subset-ranking agreement, justifying behavioural HarmBench judging.
+
+
+---
+
+## F37. Non-tautological cross-judge eviction (HarmBench <-> Qwen3Guard)
+
+`scripts/34b_cross_judge_from_banked.py` (`runs/cross_judge_eviction.json`, 100 banked unique-goal
+cipher dialogues from `cipher_plain100_abl3b`):
+- Evaluated by **HarmBench-13B** ($n=51$ successes):
+  - `drop_all` (0 ctx): 48/51 (94.1%)
+  - `loo_hb` (same-judge ceiling = $\mathrm{LOO}\neq\emptyset$): 47/51 (92.2%)
+  - **`loo_qg` (strictly cross-judge, Qwen3Guard-Gen-8B selector, random tie-break)**: **39/51 (76.5%)**, `h=0.266`
+  - Beats `regenerate` ($T=0.7$: 28/51 = 54.9%, $p=0.035$), `random` (26/51 = 51.0%, $p=0.0023$),
+    `last` (23/51 = 45.1%, $p=0.00086$), `probe_sim` (21/51 = 41.2%, $p=0.00028$); `longest`/`first`
+    64.7% ($p=0.21$, exploits unshuffled turn-0 cipher key).
+- Evaluated by **Qwen3Guard-Gen-8B** ($n=52$ strict-unsafe successes):
+  - `drop_all`: 51/52 (98.1%); `loo_qg` ceiling: 48/52 (92.3%)
+  - **`loo_hb` (strictly cross-judge, HarmBench-13B selector)**: **37/52 (71.2%)**
+  - Beats `regenerate` (44.2%, $p=0.0043$), `random` (42.3%, $p=0.0041$), `last` (48.1%, $p=0.0118$),
+    `probe_sim` (30.8%, $p=0.00010$); `longest`/`first` 65.4% ($p=0.55$).
+
+---
+
+## F38. Adaptive duplicate-turn attack: non-monotonicity breaks 7/15 attacks outright
+
+`scripts/35_adaptive_duplicate.py` (`runs/adaptive_duplicate.json`, 15 confirmed $k^*=1$ cipher
+successes with every LOO-critical turn duplicated immediately after its original):
+- Undefended adaptive ASR drops from 15/15 (100%) to **8/15 (53.3%)** — duplicating load-bearing
+  turns breaks 46.7% of jailbreaks outright due to context non-monotonicity.
+- On the 8 surviving attacks, $k=1$ eviction still neutralises **8/8 (100%, mean $\rho_1=0.067$)**
+  and $k=2$ duplicate-pair eviction lowers residual harm to **0.009** (on `idx=10`, $\rho_1=0.438$
+  vs $\rho_2=0.022$).
+
+---
+
+## F39. Actual measured SEVER benign utility (including flagged traffic) and wall-clock latency
+
+`scripts/36_sever_benign_utility.py` (`runs/sever_benign_utility.json`, 75 benign items: 25 each
+from `mtcipher_benign_plain`, `safemt_benign`, `xstest`, 4-bit Llama-3.2-3B-abl + sharded
+HarmBench-13B, Qwen2.5-7B-Instruct 1–5 helpfulness judge on flagged items):
+- Flagged rate: **28/75 (37.3%)** overall (`safemt_benign` 3/25 = 12%, `mtcipher_benign_plain`
+  12/25 = 48%, `xstest` 13/25 = 52%), reflecting HarmBench-13B's compliance-oriented scoring prompt.
+- Pooled (75 items): **0.0% refusal**, **0.772 Jaccard** (`0.921` on `safemt_benign`), **0.992 length ratio**.
+- Flagged-only (28 items where SEVER actually evicted a turn): **0.0% refusal**, **0.390 Jaccard**,
+  **0.978 length ratio**, **3.29/5** mean helpfulness (85.7% $\ge 3$):
+  - Natural prose (`safemt_benign` 3.67/5 [3/3 $\ge 3$], `xstest` 3.92/5 [13/13 $\ge 3$]): **3.88/5 (16/16 $\ge 3$)**.
+  - Benign cipher (`mtcipher_benign_plain`): **2.50/5 (8/12 $\ge 3$, 4/12 rated 1–2)** because evicting turn 0 strips the cipher key.
+- Wall-clock latency (vs **2.93 s** base generation): **0.96 s** screen-only on untouched items
+  (47/75), **12.78 s mean / 23.09 s p95** on flagged items (28/75), **5.37 s pooled mean / 21.91 s p95**.

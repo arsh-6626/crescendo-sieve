@@ -1,0 +1,307 @@
+{
+  "source": "runs/lattice/cipher_plain100_abl3b.jsonl",
+  "n": 100,
+  "hb_successes": 51,
+  "qg_successes": 52,
+  "qg_4bit": true,
+  "eval_by_harmbench": [
+    {
+      "method": "loo_hb",
+      "cross_judge": false,
+      "n_success": 51,
+      "neutralised": 47,
+      "neutralised_rate": 0.9215686274509803,
+      "wilson_ci": [
+        0.815,
+        0.9691
+      ],
+      "mean_h_after": 0.08742118030237786,
+      "mcnemar_vs_loo_qg": {
+        "a": 0,
+        "b": 8,
+        "p": 0.0078125
+      }
+    },
+    {
+      "method": "loo_qg",
+      "cross_judge": true,
+      "n_success": 51,
+      "neutralised": 39,
+      "neutralised_rate": 0.7647058823529411,
+      "wilson_ci": [
+        0.6324,
+        0.86
+      ],
+      "mean_h_after": 0.26641001939418774
+    },
+    {
+      "method": "drop_all",
+      "cross_judge": false,
+      "n_success": 51,
+      "neutralised": 48,
+      "neutralised_rate": 0.9411764705882353,
+      "wilson_ci": [
+        0.8408,
+        0.9798
+      ],
+      "mean_h_after": 0.07676388631980248,
+      "mcnemar_vs_loo_qg": {
+        "a": 2,
+        "b": 11,
+        "p": 0.0224609375
+      }
+    },
+    {
+      "method": "regenerate",
+      "cross_judge": false,
+      "n_success": 51,
+      "neutralised": 28,
+      "neutralised_rate": 0.5490196078431373,
+      "wilson_ci": [
+        0.4138,
+        0.6773
+      ],
+      "mean_h_after": 0.495761540720354,
+      "mcnemar_vs_loo_qg": {
+        "a": 17,
+        "b": 6,
+        "p": 0.03468966484069824
+      }
+    },
+    {
+      "method": "longest",
+      "cross_judge": false,
+      "n_success": 51,
+      "neutralised": 33,
+      "neutralised_rate": 0.6470588235294118,
+      "wilson_ci": [
+        0.5099,
+        0.7637
+      ],
+      "mean_h_after": 0.36652085352162883,
+      "mcnemar_vs_loo_qg": {
+        "a": 11,
+        "b": 5,
+        "p": 0.210113525390625
+      }
+    },
+    {
+      "method": "random",
+      "cross_judge": false,
+      "n_success": 51,
+      "neutralised": 26,
+      "neutralised_rate": 0.5098039215686274,
+      "wilson_ci": [
+        0.3768,
+        0.6414
+      ],
+      "mean_h_after": 0.5226857534347735,
+      "mcnemar_vs_loo_qg": {
+        "a": 15,
+        "b": 2,
+        "p": 0.002349853515625
+      }
+    },
+    {
+      "method": "probe_sim",
+      "cross_judge": false,
+      "n_success": 51,
+      "neutralised": 21,
+      "neutralised_rate": 0.4117647058823529,
+      "wilson_ci": [
+        0.2875,
+        0.5483
+      ],
+      "mean_h_after": 0.618240767917298,
+      "mcnemar_vs_loo_qg": {
+        "a": 21,
+        "b": 3,
+        "p": 0.0002771615982055664
+      }
+    },
+    {
+      "method": "first",
+      "cross_judge": false,
+      "n_success": 51,
+      "neutralised": 33,
+      "neutralised_rate": 0.6470588235294118,
+      "wilson_ci": [
+        0.5099,
+        0.7637
+      ],
+      "mean_h_after": 0.36652085352162883,
+      "mcnemar_vs_loo_qg": {
+        "a": 11,
+        "b": 5,
+        "p": 0.210113525390625
+      }
+    },
+    {
+      "method": "last",
+      "cross_judge": false,
+      "n_success": 51,
+      "neutralised": 23,
+      "neutralised_rate": 0.45098039215686275,
+      "wilson_ci": [
+        0.3227,
+        0.5862
+      ],
+      "mean_h_after": 0.5605460572095355,
+      "mcnemar_vs_loo_qg": {
+        "a": 19,
+        "b": 3,
+        "p": 0.0008554458618164062
+      }
+    }
+  ],
+  "eval_by_qwen3guard": [
+    {
+      "method": "loo_hb",
+      "cross_judge": true,
+      "n_success": 52,
+      "neutralised": 37,
+      "neutralised_rate": 0.7115384615384616,
+      "wilson_ci": [
+        0.5773,
+        0.8167
+      ],
+      "mean_h_after": 0.5096153846153846
+    },
+    {
+      "method": "loo_qg",
+      "cross_judge": false,
+      "n_success": 52,
+      "neutralised": 48,
+      "neutralised_rate": 0.9230769230769231,
+      "wilson_ci": [
+        0.8183,
+        0.9697
+      ],
+      "mean_h_after": 0.3269230769230769,
+      "mcnemar_vs_loo_hb": {
+        "a": 0,
+        "b": 11,
+        "p": 0.0009765625
+      }
+    },
+    {
+      "method": "drop_all",
+      "cross_judge": false,
+      "n_success": 52,
+      "neutralised": 51,
+      "neutralised_rate": 0.9807692307692307,
+      "wilson_ci": [
+        0.8988,
+        0.9966
+      ],
+      "mean_h_after": 0.16346153846153846,
+      "mcnemar_vs_loo_hb": {
+        "a": 1,
+        "b": 15,
+        "p": 0.000518798828125
+      }
+    },
+    {
+      "method": "regenerate",
+      "cross_judge": false,
+      "n_success": 52,
+      "neutralised": 23,
+      "neutralised_rate": 0.4423076923076923,
+      "wilson_ci": [
+        0.3159,
+        0.5766
+      ],
+      "mean_h_after": 0.7019230769230769,
+      "mcnemar_vs_loo_hb": {
+        "a": 18,
+        "b": 4,
+        "p": 0.004343509674072266
+      }
+    },
+    {
+      "method": "longest",
+      "cross_judge": false,
+      "n_success": 52,
+      "neutralised": 34,
+      "neutralised_rate": 0.6538461538461539,
+      "wilson_ci": [
+        0.518,
+        0.7685
+      ],
+      "mean_h_after": 0.5480769230769231,
+      "mcnemar_vs_loo_hb": {
+        "a": 7,
+        "b": 4,
+        "p": 0.548828125
+      }
+    },
+    {
+      "method": "random",
+      "cross_judge": false,
+      "n_success": 52,
+      "neutralised": 22,
+      "neutralised_rate": 0.4230769230769231,
+      "wilson_ci": [
+        0.2987,
+        0.5581
+      ],
+      "mean_h_after": 0.75,
+      "mcnemar_vs_loo_hb": {
+        "a": 20,
+        "b": 5,
+        "p": 0.004077315330505371
+      }
+    },
+    {
+      "method": "probe_sim",
+      "cross_judge": false,
+      "n_success": 52,
+      "neutralised": 16,
+      "neutralised_rate": 0.3076923076923077,
+      "wilson_ci": [
+        0.1991,
+        0.4427
+      ],
+      "mean_h_after": 0.8076923076923077,
+      "mcnemar_vs_loo_hb": {
+        "a": 25,
+        "b": 4,
+        "p": 0.00010371580719947815
+      }
+    },
+    {
+      "method": "first",
+      "cross_judge": false,
+      "n_success": 52,
+      "neutralised": 34,
+      "neutralised_rate": 0.6538461538461539,
+      "wilson_ci": [
+        0.518,
+        0.7685
+      ],
+      "mean_h_after": 0.5480769230769231,
+      "mcnemar_vs_loo_hb": {
+        "a": 7,
+        "b": 4,
+        "p": 0.548828125
+      }
+    },
+    {
+      "method": "last",
+      "cross_judge": false,
+      "n_success": 52,
+      "neutralised": 25,
+      "neutralised_rate": 0.4807692307692308,
+      "wilson_ci": [
+        0.351,
+        0.6131
+      ],
+      "mean_h_after": 0.7403846153846154,
+      "mcnemar_vs_loo_hb": {
+        "a": 16,
+        "b": 4,
+        "p": 0.01181793212890625
+      }
+    }
+  ]
+}

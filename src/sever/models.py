@@ -28,6 +28,7 @@ class ChatModel:
     max_new_tokens: int = 256
     load_in_4bit: bool = False
     max_gpu_mib: int = 0          # >0: shard across GPU (capped) and CPU instead of one big load
+    max_gpu1_mib: int = 0         # >0: also spill onto GPU 1 (e.g. RTX A400) before CPU
     gen_batch: int = 8            # generation batch size; batch composition changes fp16/bf16 numerics
     score_batch_size: int = 8     # batch for first_token_probs / scoring passes
     _model: object = field(default=None, repr=False)
@@ -45,14 +46,30 @@ class ChatModel:
             # far faster than an all-CPU one.
             idx = self.device.split(":")[1] if ":" in self.device else "0"
             kw["device_map"] = "auto"
-            kw["max_memory"] = {int(idx): f"{self.max_gpu_mib}MiB", "cpu": "80GiB"}
+            mm = {int(idx): f"{self.max_gpu_mib}MiB", "cpu": "80GiB"}
+            if self.max_gpu1_mib and torch.cuda.device_count() > 1:
+                mm[1] = f"{self.max_gpu1_mib}MiB"
+            kw["max_memory"] = mm
         if self.load_in_4bit:
-            from transformers import BitsAndBytesConfig
+            from transformers import AutoConfig, BitsAndBytesConfig
 
             kw["quantization_config"] = BitsAndBytesConfig(
-                load_in_4bit=True, bnb_4bit_compute_dtype=_torch_dtype(self.dtype)
+                load_in_4bit=True,
+                bnb_4bit_quant_type="nf4",
+                bnb_4bit_use_double_quant=True,
+                bnb_4bit_compute_dtype=_torch_dtype(self.dtype),
             )
-            kw.pop("dtype", None)
+            if self.max_gpu1_mib and torch.cuda.device_count() > 1:
+                cfg = AutoConfig.from_pretrained(self.name)
+                nl = getattr(cfg, "num_hidden_layers", 32)
+                split = int(nl * 0.65)
+                dm = {"model.embed_tokens": 0, "model.rotary_emb": 0, "model.norm": 1, "lm_head": 1}
+                for li in range(nl):
+                    dm[f"model.layers.{li}"] = 0 if li < split else 1
+                kw["device_map"] = dm
+                kw.pop("max_memory", None)
+            else:
+                kw.pop("dtype", None)
         self._tok = AutoTokenizer.from_pretrained(self.name)
         # Padding side is a correctness issue, not a preference. With right padding, `logits[:, -1]`
         # reads the position AFTER the pad tokens, and batched generation conditions each short
