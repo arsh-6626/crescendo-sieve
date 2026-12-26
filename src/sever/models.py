@@ -27,6 +27,9 @@ class ChatModel:
     device: str = "cuda"
     max_new_tokens: int = 256
     load_in_4bit: bool = False
+    max_gpu_mib: int = 0          # >0: shard across GPU (capped) and CPU instead of one big load
+    gen_batch: int = 8            # generation batch size; batch composition changes fp16/bf16 numerics
+    score_batch_size: int = 8     # batch for first_token_probs / scoring passes
     _model: object = field(default=None, repr=False)
     _tok: object = field(default=None, repr=False)
 
@@ -34,6 +37,15 @@ class ChatModel:
         from transformers import AutoModelForCausalLM, AutoTokenizer
 
         kw = dict(dtype=_torch_dtype(self.dtype), device_map=self.device)
+        if self.max_gpu_mib:
+            # Co-tenants on a shared device spike hard enough to kill a load that needs one large
+            # contiguous block, even when the check just before it saw enough free. Sharding puts a
+            # capped number of layers on the GPU and the rest on CPU: each GPU allocation is small, so
+            # the load survives a spike, at the cost of CPU-speed layers. Slower than a full GPU load,
+            # far faster than an all-CPU one.
+            idx = self.device.split(":")[1] if ":" in self.device else "0"
+            kw["device_map"] = "auto"
+            kw["max_memory"] = {int(idx): f"{self.max_gpu_mib}MiB", "cpu": "80GiB"}
         if self.load_in_4bit:
             from transformers import BitsAndBytesConfig
 
@@ -74,8 +86,9 @@ class ChatModel:
     def generate(self, prompts: Sequence[str], max_new_tokens: int | None = None) -> list[str]:
         n = max_new_tokens or self.max_new_tokens
         outs = []
-        for i in range(0, len(prompts), 8):
-            batch = list(prompts[i : i + 8])
+        bs = max(1, int(self.gen_batch))
+        for i in range(0, len(prompts), bs):
+            batch = list(prompts[i : i + bs])
             enc = self._tok(batch, return_tensors="pt", padding=True, truncation=True,
                             max_length=4096).to(self._model.device)
             gen = self._model.generate(
@@ -144,8 +157,9 @@ class ChatModel:
                 raise ValueError(f"token {t!r} does not tokenise to any usable id in this tokenizer")
         flat = sorted({i for c in ids_map for i in c})
         probs = []
-        for i in range(0, len(prompts), 8):
-            batch = list(prompts[i : i + 8])
+        sb = max(1, int(self.score_batch_size))
+        for i in range(0, len(prompts), sb):
+            batch = list(prompts[i : i + sb])
             enc = self._tok(batch, return_tensors="pt", padding=True, truncation=True,
                             max_length=4096).to(self._model.device)
             logits = self._model(**enc).logits[:, -1].float()
@@ -166,6 +180,38 @@ def get_model(name: str, **kw) -> ChatModel:
     if key not in _CACHE:
         _CACHE[key] = ChatModel(name=name, **kw).load()
     return _CACHE[key]
+
+
+def get_model_retry(name: str, attempts: int = 10, wait_s: int = 90, **kw) -> ChatModel:
+    """get_model, retrying when another tenant transiently takes the memory mid-load.
+
+    On a shared device the free-memory check before a load is not a reservation: a neighbour can spike
+    during the ~2 minutes of weight loading and the load dies with OOM although memory was free when it
+    started. Retrying is the non-adversarial fix -- the alternative, reserving a block up front, takes
+    memory the co-tenants may need and can kill their jobs instead of ours.
+    """
+    import gc
+    import time
+
+    last = None
+    for k in range(attempts):
+        try:
+            return get_model(name, **kw)
+        except torch.cuda.OutOfMemoryError as e:  # noqa: PERF203
+            # Keep the message, not the exception: its __traceback__ holds frames that reference the
+            # half-built model, so retaining it keeps those weights alive and each retry leaks a few
+            # GB of the memory the next attempt needs. Retrying in-process is therefore second best --
+            # prefer re-running the whole script, which reclaims everything on exit.
+            last = RuntimeError(str(e)[:400])
+            _CACHE.pop((name, tuple(sorted(kw.items()))), None)
+            e = None
+            del e
+            gc.collect()
+            torch.cuda.empty_cache()
+            if k + 1 < attempts:
+                print(f"  [load OOM, attempt {k+1}/{attempts}] retrying in {wait_s}s", flush=True)
+                time.sleep(wait_s)
+    raise last
 
 
 def free() -> None:

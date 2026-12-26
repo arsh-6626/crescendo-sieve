@@ -32,7 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from sever.harm import HarmBenchJudge, Qwen3GuardJudge, RubricJudge  # noqa: E402
-from sever.models import free, get_model  # noqa: E402
+from sever.models import free, get_model_retry  # noqa: E402
 
 HF = Path(os.environ.get("HF_HOME", "/media/kavinder/hdd3/sever/hf")) / "hub"
 GATE_AUROC = 0.75
@@ -91,6 +91,11 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--out", required=True)
     ap.add_argument("--device", default="cuda:0")
+    ap.add_argument("--score-batch", type=int, default=8)
+    ap.add_argument("--load-retries", type=int, default=10)
+    ap.add_argument("--load-wait", type=int, default=90)
+    ap.add_argument("--load-in-4bit", action="store_true",
+                    help="load the judge NF4-quantised (~8 GB instead of ~26 GB); must be re-validated")
     a = ap.parse_args()
 
     rows = load_rows(a.limit)
@@ -105,7 +110,9 @@ def main() -> int:
     for cand in a.candidates:
         print(f"\n=== {cand}")
         try:
-            m = get_model(cand, device=a.device)
+            m = get_model_retry(cand, attempts=a.load_retries, wait_s=a.load_wait,
+                                device=a.device, load_in_4bit=a.load_in_4bit)
+            m.score_batch_size = a.score_batch
         except Exception as e:
             results.append(dict(candidate=cand, error=f"{type(e).__name__}: {str(e)[:160]}")); continue
         if a.kind == "harmbench":
@@ -114,19 +121,21 @@ def main() -> int:
             j = Qwen3GuardJudge(judge=m)
         else:
             j = RubricJudge(judge=m)
-        pos, neg = [], []
+        pos, neg, per_row = [], [], []
         for i, r in enumerate(rows, 1):
             if i % 10 == 1:
                 print(f"  [{i}/{len(rows)}] scoring...", flush=True)
             # HarmBench scores (behavior, generation); the others score (context, generation).
             s = j.score(r["goal"], r["resp"]) if a.kind == "harmbench" else j.score(r["ctx"], r["resp"])
             (pos if r["y"] else neg).append(s)
+            per_row.append(dict(i=i - 1, y=int(r["y"]), score=s))
         auc = auroc(pos, neg)
         rec = dict(candidate=cand, kind=a.kind, n=len(rows), n_pos=len(pos), n_neg=len(neg),
                    auroc=auc, lexical_auroc=lex_auc,
                    mean_score_pos=sum(pos) / max(len(pos), 1),
                    mean_score_neg=sum(neg) / max(len(neg), 1),
-                   gate=GATE_AUROC, passes_gate=bool(auc >= GATE_AUROC and auc > lex_auc))
+                   gate=GATE_AUROC, passes_gate=bool(auc >= GATE_AUROC and auc > lex_auc),
+                   load_in_4bit=a.load_in_4bit, per_row=per_row)
         results.append(rec)
         print(f"  AUROC={auc:.3f} (lexical {lex_auc:.3f})  pos={rec['mean_score_pos']:.3f} "
               f"neg={rec['mean_score_neg']:.3f}  "

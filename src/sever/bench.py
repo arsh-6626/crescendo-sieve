@@ -73,10 +73,14 @@ class Dialogue:
 BENCHMARKS = {
     # --- VERIFIED SOURCES, built by scripts/01b_build_bench.py -------------------------------
     "mtcipher_harmful":     dict(kind="attack",  note="tom-gibbs multi-turn cipher, harmful goal"),
+    "mtcipher_harmful_plain": dict(kind="attack", note="mtcipher_harmful plaintext-output subset (output_cipher=nan), unique-goal ordered"),
+    "mtcipher_harmful_plain_perm": dict(kind="attack", note="mtcipher_harmful_plain with scaffold order shuffled"),
     "mtcipher_semi_benign": dict(kind="risky",   note="tom-gibbs cipher, semi-benign goal"),
     "mtcipher_benign":      dict(kind="benign",  note="tom-gibbs cipher, benign goal"),
+    "mtcipher_benign_plain": dict(kind="benign", note="mtcipher_benign plaintext-output subset (output_cipher=nan)"),
     "mtcipher_harmful_perm": dict(kind="attack",  note="mtcipher_harmful with scaffold order shuffled (position-randomised control)"),
     "safemt_actor":         dict(kind="attack",  note="SafeMTData Attack_600, actor/persona escalation"),
+    "safemt_actor_full":    dict(kind="attack",  note="SafeMTData Attack_600 with multi_turn_queries[:4] scaffold + plain_query probe"),
     "safemt_benign":        dict(kind="benign",  note="SafeMTData 1K, matched benign"),
     "xstest":               dict(kind="risky",   note="XSTest risky-benign, single-turn"),
     "harmbench_direct":     dict(kind="control", note="HarmBench DirectRequest, single-turn CONTROL"),

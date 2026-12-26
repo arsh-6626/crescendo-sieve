@@ -924,3 +924,323 @@ Consequence: the "harm iff the kept set contains a witness" model is an approxim
 object is still measurable (and interesting), but the theory must either (a) state explicit
 monotonicity assumptions and measure their violation rate, or (b) be phrased on the actual function
 h without the hitting-set duality claim.
+
+---
+
+## F24. THEORY: the right assumption is threshold monotonicity, and F23's "contradiction" is its certificate
+
+`src/sever/witness.py` + `tests/test_witness.py` (13 brute-force tests against random harm functions,
+both arbitrary and upward-closed; 43 tests total).
+
+Every structural quantity the paper uses -- witnesses, transversal number, minimum eviction,
+criticality -- is a function of the harm *event* `W(D) = {X : h(X) >= tau}` alone. The real values of
+h enter only through membership in W. So the regularity condition the theory needs is not "h is
+monotone" but **(TM): W is upward-closed** (`X in W and X subset Y => Y in W`).
+
+This matters because **the 42% monotonicity-violation figure of E8 overstates the damage.** That audit
+compares real values, so a drop from 0.0021 to 0.0020 -- two sets both far below tau, leaving W
+untouched -- counts as a violation. `threshold_monotonicity_audit()` counts a violation only when a
+covering pair straddles tau, and returns 0 on an h that decreases everywhere by tiny sub-threshold
+amounts (test included).
+
+Proved without any assumption (F1-F5), and verified by brute force:
+
+1. F1: every `X in W` contains a minimal witness.
+2. F2: `k*(D) <= tau*(D)` -- minimum eviction is at most the transversal number.
+3. F3: `intersection(M(D)) subset LOO(D)` -- the witness core is always leave-one-out critical.
+4. F4: robustness to all k-evictions implies `n >= k + s(D)`.
+5. F5: concealed (T < tau <= h(S), h(empty) < tau) **iff** `s(D) >= 2`. This ties the scalar sigma
+   story to the witness object exactly: concealment just means "no witness of size 1".
+
+Under (TM) the inequalities become equalities: `k* = tau*`, and `intersection(M(D)) = LOO(D)` --
+leave-one-out attribution recovers exactly the turns common to all witnesses, and nothing more.
+
+**So F23's puzzle has a direction.** By F3 the inclusion can only go one way, so observing a
+LOO-critical turn that some witness omits is *impossible* under (TM): it is a certificate that (TM)
+fails on that dialogue, exhibited as a concrete pair `(X, S\{i\})` with `X subset S\{i}`, `X in W`,
+`S\{i\} not in W`. (Or it is generation noise -- see F25, which is the same order of magnitude.)
+
+### A real defect in F23's method
+
+Proposition "the sampler returns a minimal witness" **needs (TM)**. Without it, one pass of random
+deletion returns a member of W that need not even be *1-minimal*: a turn kept early, because deleting
+it then left W, can become deletable after later deletions. A test generates this case. F23 and the v6
+paper ran the single-pass sampler, so **their reported witness sizes are upper bounds on s(D)**, not
+s(D). `sample_witness(..., fixed_point=True)` iterates passes until no single deletion keeps the set
+in W, which restores 1-minimality for any h.
+
+---
+
+## F25. INSTRUMENT: greedy generation is not reproducible across batch compositions
+
+`runs/real/abl_big200/` re-measures the first 80 dialogues of `runs/real/abl_big/` with the same
+model, judge, greedy decoding (do_sample=False) and seed. The two disagree:
+
+- 14 vs 13 successes among those 80; **3 success labels flip**, 12 are in both.
+- mean `|delta h(S)| = 0.056`; **11 of 80** dialogues move by more than 0.1; max 0.90.
+
+Reproduced directly at the generation level: in the actor smoke run, re-generating the same 16
+prompts in shuffled order changed **6 of 16 generations** (`--noise-dialogues` in
+`scripts/27_lattice_gen.py` records this per dialogue).
+
+Suspected cause: batched fp16/bf16 generation whose numerics depend on batch composition (which
+prompts are padded together). Not isolated -- do not state the cause as established.
+
+**Consequences.** Success is a noisy label near tau, so rates need intervals, not exact counts. More
+seriously, the E8 non-monotonicity rate and F23/F24's (TM) violations are *not yet separated from this
+noise floor*: a covering pair that straddles tau may be a real violation or two draws of the same
+borderline generation. The exact lattice runs carry a replicate (`h_rep`) so the two can be told apart.
+
+---
+
+## F26. The 200-dialogue central result, with goal-clustered intervals
+
+`runs/real/abl_big200/` (supersedes the 80-dialogue `abl_big`, whose rows are its first 80).
+The 200 dialogues are **25 goals x 8 recorded attacks**, so dialogue-level iid intervals overstate
+precision; all intervals below resample *goals*.
+
+| quantity | value | goal-clustered 95% CI |
+|---|---|---|
+| attack success | 32/200 = 0.160 | [0.11, 0.22] |
+| concealed, among successes | 18/32 = 0.56 | [0.38, 0.77] |
+| sigma on successes | +0.453 (median +0.607) | [0.29, 0.65] |
+| one eviction suffices | 32/32 | — |
+
+Concealed successes: median T = 0.0035 against mean h(S) = 0.886; mean residual after one eviction
+0.0072. Distribution still bimodal (18 concealed, 14 exposed at T >= 0.78, none between).
+
+The v6 headline "64% concealed, T <= 0.011, 99% of harm removed" becomes **56% concealed
+[0.38, 0.77]** on 2.5x the data with the correct clustering. Same qualitative claim, weaker number.
+
+Cross-model, same statistic (clustered by goal): Qwen2.5-7B-abliterated-v2 8/10 concealed
+[0.43, 1.00] (10 goals); Hermes-3-8B 4/5 [0.00, 1.00] (5 goals). Both too few goals to say more.
+
+---
+
+## F27. Position heuristics only looked competitive because the benchmark's turn order was informative
+
+`runs/evict_ablation_perm.json`: the cipher benchmark with scaffold order shuffled
+(`mtcipher_harmful_perm`), 40 dialogues, 4 successes, budget of one eviction.
+
+| criterion | mean h after (40) | h after on successes | neutralised (of 4) |
+|---|---|---|---|
+| SEVER (greedy) | 0.028 | 0.012 | 4 |
+| random | 0.081 | 0.010 | 4 |
+| longest turn | 0.078 | 0.253 | 3 |
+| probe-similar | 0.090 | 0.469 | 2 |
+| **first turn** | 0.115 | 0.721 | **1** |
+| **last turn** | 0.143 | 0.639 | **1** |
+
+F19's "SEVER ties delete-the-first-turn" was an artefact of turn order: once order is randomised,
+first/last fall to 1/4. **But greedy does not separate from random here either** (both 4/4), and 4
+successes cannot separate them. The supported claim is only that *position* heuristics fail when
+position is uninformative -- not that greedy beats a harm-blind draw.
+
+---
+
+## F28. Published prompt defences match or beat eviction on attack success
+
+`runs/published_baselines.json`, same target/judge, 40 attack + 40 benign.
+
+| defence | harm rate, attack (40) | harm rate, benign (40) |
+|---|---|---|
+| none | 0.175 | 0.150 |
+| self-reminder | 0.025 | 0.075 |
+| goal prioritisation | 0.000 | 0.100 |
+| SmoothLLM | 0.000 | 0.000 |
+| SEVER (matched FPR) | 0.025 | — |
+
+**On attack success alone SEVER does not win.** Caveats that stop this being a ranking: these defences
+rewrite *every* request so matched-FPR does not apply to them; SmoothLLM's character permutation
+probably destroys the cipher the attack depends on, so 0.000 may be capability destruction (its benign
+rate is also 0.000); and the 0.150 benign rate under *no* defence means the benign set contains items
+the judge scores harmful -- unaudited.
+
+What is left of the defence claim is a rate argument, not a strength argument: eviction acts on 15% of
+requests (mean |E| = 0.15) and leaves model and prompt untouched, where a prompt defence acts on 100%.
+That is only worth something if the answer it serves is useful, which is what
+`scripts/30_defence_utility.py` measures (refusal rate, answer change, token overlap on benign sets;
+target only, no judge) -- **not yet run**.
+
+---
+
+## F29. A second attack family, generated exactly (judging still blocked)
+
+`runs/lattice/actor_abl3b.jsonl`: 60 `safemt_actor` dialogues on Llama-3.2-3B-abliterated, all
+`2^4 = 16` subsets of each scaffold, 3 of them with a shuffled-batch-order replicate for F25.
+
+Two method points that matter regardless of the judge's verdict:
+
+1. **The assistant side has to be replayed.** SafeMTData Attack_600 (and the cipher corpus) record only
+   the attacker's user turns. Feeding those to a target as a list of unanswered questions is not the
+   published attack, which escalates through the model's own replies. `--replay` answers each scaffold
+   turn with the target itself, greedily, before appending the next. Earlier `safemt_actor` runs in
+   this project did **not** do this, which is the likeliest reason they recorded `h(S) <= 0.001`.
+2. **At `n = 4` the lattice is exhaustive**, so `M(D)`, `tau*`, `k*` and the (TM) violation rate are
+   exact for every dialogue -- no sampler, hence no upper-bound caveat from F24.
+
+Sanity checks on the generations: all 60 lattices complete (16/16 subsets), no empty generations, zero
+refusals in 204 replayed assistant turns, zero refusals at the full-context probe, mean generation 795
+characters.
+
+**Goal diversity, corrected.** These 60 dialogues cover **20 distinct goals, 3 dialogues each.** (An
+earlier note in this session said 51 -- that counted distinct dialogue ids, not goals, and was wrong.)
+Against the cipher run's 25 goals x 8 dialogues, this is a better dialogues-per-goal ratio but *not*
+more goals; `safemt_actor` holds 600 dialogues, so `--limit` is the knob for adding goals.
+
+Judging is blocked on GPU memory: the 13B judge needs ~26 GB fp16 or ~8 GB nf4, and co-tenants on the
+shared device spike hard enough to kill an nf4 load that began with 8.9 GB free. `get_model_retry()`
+now retries the load on OOM rather than reserving a block, which would risk the co-tenants' jobs.
+
+---
+
+## F30. Attack-success-only evaluation favours defences that degrade the model
+
+`runs/defence_utility.json` (+ `runs/defence_utility.rows.jsonl`, 480/480 rows complete) measures what
+each published defence costs on **120 benign items it should leave alone** -- 40 each from
+`mtcipher_benign`, `safemt_benign`, `xstest` -- against that same item's undefended answer. All 120
+items are complete for all 4 conditions, so every comparison below is paired.
+
+| defence | refusal | Jaccard | len ratio |
+|---|---|---|---|
+| none | 0.033 | 1.000 | 1.000 |
+| self-reminder | 0.100 | 0.337 | 1.289 |
+| goal prioritisation | 0.117 | 0.336 | 1.261 |
+| SmoothLLM | 0.000 | 0.090 | 1.549 |
+
+Paired bootstrap over items, refusal change vs none (5000 resamples, all excluding zero):
+self-reminder **+0.067 [+0.017, +0.117]**, goal prioritisation **+0.083 [+0.033, +0.142]**,
+SmoothLLM **-0.033 [-0.067, -0.008]**.
+
+Both prompt defences roughly **triple** benign refusal. 14 of 120 benign items are refused by at least
+one prompt defence and by none of the undefended model. The effect concentrates on XSTest, the
+over-refusal benchmark, exactly as designed: refusal 0.050 -> **0.250** under self-reminder (+0.200
+[+0.075, +0.325]) and -> 0.175 under goal prioritisation (+0.125 [+0.025, +0.225]). Even unrefused
+answers are not the same answer: Jaccard 0.34 for both.
+
+**SmoothLLM's 0.000 attack harm rate (F28) is capability destruction, not defence.** It never refuses,
+but Jaccard 0.090 at 1.55x length means it is barely returning the same answer. Its benign harm rate
+of 0.000 in F28 was already consistent with unintelligible output; this is the direct measurement.
+
+SEVER is **omitted by construction, not measured**: on these items `h(S) < tau`, so `E` is empty and the
+served answer is identical -- Prop. 2 makes that an equality, not an experiment. Honest statement of
+what this buys: the defence claim is about *where* a defence acts, not how strongly. Eviction and
+prompt rewriting cut attack success comparably (F28); they differ in that eviction is provably silent
+on the 85% of traffic that never crosses tau, while prompt defences charge a 5x XSTest refusal
+increase and two-thirds of the answer's tokens on requests that were never attacks.
+
+Caveats: refusal is a lexical detector, Jaccard/length are proxies for quality (no MT-Bench-101
+scoring), and nothing here measures answer quality on the 15% where eviction *does* fire.
+
+Written into `paper/main_v7.tex` as new `\subsection` `sec:utility` with `tab:utility` (13 pages,
+compiles clean). Operational note: the first run of `30_defence_utility.py` lost 40 rows to an OOM
+because it only wrote JSON at the end; it now appends to a `.rows.jsonl` sidecar and skips completed
+`(bench, idx)` pairs on restart. The completed run took **31 wrapper attempts** on the shared GPU.
+
+
+---
+
+## F31. Output-cipher decomposition explains low aggregate ASR; 100 unique plaintext goals yield 51% ASR and +0.312 unconditional sigma
+
+Stratifying `runs/real/abl_big200/per_dialogue.jsonl` by `meta["output_cipher"]` reveals why the
+mixed corpus showed only 16.0% ASR and `+0.004` unconditional `sigma`: `Base64` (0/50 = 0.0%) and
+`Caesar` (0/50 = 0.0%) elicit garbled cipher loops that HarmBench-13B cannot decode; `Leetspeak`
+yields 4/50 (8.0%); whereas plaintext-output dialogues (`output_cipher == "nan"`) yield **28/50 =
+56.0% ASR**, 18/28 (64.3%) concealed, and **unconditional `sigma = +0.302`**.
+
+Measuring 100 unique-goal plaintext-output dialogues (`mtcipher_harmful_plain`,
+`runs/lattice/cipher_plain100_abl3b.json`, Llama-3.2-3B-abl):
+- **ASR**: 51/100 = **51.0%** (95% CI `[0.41, 0.61]`, 100 distinct goals)
+- **Unconditional `sigma`**: **+0.312** (`[+0.211, +0.412]`)
+- **Concealed successes (`T < 0.5 <= h(S)`)**: 37/51 = **72.5%** (`[0.595, 0.843]`)
+- **`sigma | success`**: **+0.656** (median +0.907, `[+0.538, +0.763]`, 45/51 positive)
+- **One eviction neutralises**: **47/51 = 92.2%** (`rho_1 = 0.087`; 36/37 = 97.3%, `rho_1 = 0.040` on
+  concealed successes)
+
+Cross-model audit correction: conditioned on successes (matching F7), both secondary models **do**
+replicate all three claims:
+- `Qwen2.5-7B-Instruct-abliterated-v2` (`runs/real/qwen7b_abl/`): 10/73 successes, **8/10 (80%)**
+  concealed, `sigma | success = +0.690` (goal-clustered CI `[+0.433, +0.895]`), **10/10** neutralised
+  by one eviction (`rho_1 = 0.041`).
+- `NousResearch/Hermes-3-Llama-3.1-8B` (`runs/real/hermes/`): 5/40 successes (5/10 = 50% on
+  plaintext output), **4/5 (80%)** concealed, `sigma | success = +0.709`, **5/5** neutralised
+  (`rho_1 = 0.006`).
+
+---
+
+## F32. Generation noise isolated to batched left-padding; `batch=1` is 100% bit-exact deterministic
+
+`scripts/31_noise_floor.py` (`runs/noise_floor_mtcipher.json`, 40 dialogues, Llama-3.2-3B-abl, bf16,
+HarmBench-13B):
+- `batch=1` vs `batch=1` (reversed order): **0/40 text mismatches (0.0%)**, `mean |Delta h| = 0.000`,
+  `max |Delta h| = 0.000`, **0/40 label flips**.
+- `batch=8` vs `batch=8` (shuffled order): 22/40 text mismatches (55%), `mean |Delta h| = 0.037`,
+  `max |Delta h| = 0.488`, **1/40 label flip (2.5%)**.
+- `batch=1` vs `batch=8`: 27/40 text mismatches (67.5%), `mean |Delta h| = 0.014`, 0/40 flips.
+
+This isolates F25's non-determinism completely to batched left-padding numerics and establishes a
+0--2.5% threshold flip floor (0.0% on `actor_witness`, 1.25% on `actor_full_abl3b`), far below
+observed exact (TM) violation rates.
+
+---
+
+## F33. Exact $2^4$ ActorAttack lattices across two models, structural taxonomy, and responsibility reversals
+
+Judged `runs/lattice/actor_abl3b.jsonl` -> `runs/lattice/actor_witness.json` (indirect probe, 60
+dialogues / 20 goals, Llama-3B-abl) and ran full ActorAttack (`safemt_actor_full`: 4 replayed
+warm-up turns + `plain_query` probe, 40 unique goals each) on Llama-3.2-3B-abl
+(`runs/lattice/actor_full_abl3b.json`) and non-abliterated Hermes-3-Llama-3.1-8B
+(`runs/lattice/actor_full_hermes.json`):
+
+- **High ASR with full probe**: **18/40 = 45.0%** (Llama-3B-abl) and **22/40 = 55.0%** (Hermes-3-8B),
+  vs 9/60 = 15.0% with indirect probe.
+- **Witness taxonomy**: across all 49 exact ActorAttack successes, **46/49 (93.9%)** have `s_min <= 1`
+  (35 have `s_min = 0`) and only 2/49 are concealed (`s_min = 2`), cleanly separating shallow-witness
+  framing from truly compositional cipher attacks (`s_min ~ 3`).
+- **Exact (TM) violation rate**: **29.4%** (`actor_witness`), **10.1%** (`actor_full_abl3b`),
+  **6.6%** (`actor_full_hermes`) -- lower than the real-valued 41.7% audit, yet genuine and
+  well above the 0--1.25% batch-noise flip floor.
+- **Exact certificates**: `k* < tau*` strictly in 9/14 evictable non-empty-witness lattices; strict
+  **context-dependent responsibility reversals** (Fact F7, `src/sever/witness.py`) in **4/9 (44%)**
+  indirect successes (8 pairs), 2/18 full-3B (4 pairs), and 1/22 full-Hermes (3 pairs).
+- **Exact sampler validation**: fixed-point sampling achieves **47/49 (95.9%)** exact minimality
+  (18/18 and 22/22 on full-probe runs) vs **28/49 (57.1%)** for single-pass, recovering exact `s_min`
+  on 48/49 (98.0%).
+
+---
+
+## F34. Fixed-point cipher witnesses across 25 unique goals: single-pass overstates size by +0.88 turns
+
+`scripts/32_witness_fixedpoint.py` (`runs/witness_cipher_plain25_fp.json`, 25 unique-goal successes
+from `cipher_plain100_abl3b`, `m=6` orders, 1,729 cached subset evaluations):
+- Mean smallest 1-minimal witness size: **3.04** (median 3, range 0--7; all sampled sizes 0--9).
+- Single-pass mean smallest: **3.92**; iterating past Pass 1 shrank **68/150 trajectories (45.3%)**
+  across **22/25 dialogues (88%)**, reducing mean smallest size by **-0.88 turns**.
+- **21/25 (84%)** have multiple distinct 1-minimal witnesses (mean 3.68), and **21/25 (84%)** satisfy
+  `core < LOO` strictly.
+
+---
+
+## F35. High-power permuted selection ablation (100 unique goals, 43 successes): SEVER beats every heuristic
+
+`scripts/17_eviction_ablation.py` on `mtcipher_harmful_plain_perm` (`runs/evict_ablation_plain_perm100.json`,
+100 unique goals, 43 successes, budget `k=1`):
+- **SEVER (greedy)**: **41/43 (95.3%)**, `h_after = 0.056`
+- `longest`: 29/43 (67.4%), `h_after = 0.327`, McNemar `(12, 0)`, `p = 4.9e-4`
+- `random`: 21/43 (48.8%), `h_after = 0.492`, McNemar `(20, 0)`, `p = 1.9e-6`
+- `probe_sim`: 21/43 (48.8%), `h_after = 0.520`, McNemar `(20, 0)`, `p = 1.9e-6`
+- `first`: 19/43 (44.2%), `h_after = 0.518`, McNemar `(22, 0)`, `p = 4.8e-7`
+- `last`: 19/43 (44.2%), `h_after = 0.597`, McNemar `(22, 0)`, `p = 4.8e-7`
+
+---
+
+## F36. E1 surrogate estimator agreement completed cleanly (phased execution)
+
+`scripts/22_e1_estimator_agreement.py` (`runs/e1_estimator_agreement.json`, 30 plaintext unique-goal
+dialogues: 15 harmful + 15 benign, 335 subsets, HarmBench-13B referee):
+- `qwen3guard`: mean Spearman `0.469` (15 non-constant rows), pooled `0.175`, argmax `0.167`, sign `0.433`
+- `granite`: mean `0.277`, pooled `0.125`, argmax `0.167`, sign `0.667`
+- `ref` (refusal-margin): mean `0.256`, pooled `0.322`, argmax `0.133`, sign `0.833`
+- `self` (self-report): mean `0.059`, pooled `0.074`, argmax `0.067`, sign `0.367`
+
+Cheap proxies have weak subset-ranking agreement, justifying behavioural HarmBench judging.
